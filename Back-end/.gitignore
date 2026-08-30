@@ -1,0 +1,4 @@
+.env
+venv
+db.sqlite3
+cours_sur_drf.md

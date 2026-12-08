@@ -23,5 +23,5 @@ urlpatterns = [
     # API v1 — applications
     path("api/v1/", include("users.urls")),
     path("api/v1/posts/", include("posts.urls")),
-    # path("api/v1/ai/", include("ai_generation.urls")),  # à activer à l'étape 10
+    path("api/v1/ai/", include("ai_generation.urls")),
 ]

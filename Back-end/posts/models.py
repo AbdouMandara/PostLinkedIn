@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.conf import settings
 
@@ -5,6 +7,7 @@ from django.conf import settings
 class Post(models.Model):
     """Texte original d'un utilisateur — jamais remplacé."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -27,6 +30,8 @@ class Post(models.Model):
 
 class Publication(models.Model):
     """Une publication par plateforme — succès X ≠ succès LinkedIn."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     PLATFORM_CHOICES = [
         ("X", "X"),
@@ -73,6 +78,8 @@ class Publication(models.Model):
 
 class PublicationStats(models.Model):
     """Statistiques réellement disponibles — jamais de zéro factice."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     AVAILABILITY_CHOICES = [
         ("AVAILABLE", "Disponible"),

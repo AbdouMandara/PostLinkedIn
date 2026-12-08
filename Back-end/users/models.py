@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
@@ -5,6 +7,7 @@ from django.db import models
 class User(AbstractUser):
     """Utilisateur personnalisé — email comme identifiant principal."""
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True)
     # Flags indiquant quelle identité sociale a servi à la première connexion.
     # Ne vaut pas autorisation de publication (voir ConnectedSocialAccount).
@@ -21,6 +24,8 @@ class User(AbstractUser):
 
 class UserDevice(models.Model):
     """Appareil connecté — session JWT indépendante par appareil."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     DEVICE_TYPE_CHOICES = [
         ("web", "Web"),
@@ -55,6 +60,8 @@ class UserDevice(models.Model):
 
 class ConnectedSocialAccount(models.Model):
     """Compte social connecté par un utilisateur — tokens OAuth chiffrés."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     PLATFORM_CHOICES = [
         ("X", "X"),

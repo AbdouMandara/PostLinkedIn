@@ -1,8 +1,12 @@
+import uuid
+
 from django.db import models
 
 
 class AIGeneration(models.Model):
     """Historique d'une génération IA — jamais écrasé, toujours conservé."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     STATUS_CHOICES = [
         ("PENDING", "En attente"),

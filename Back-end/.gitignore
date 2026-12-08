@@ -2,3 +2,6 @@
 venv
 db.sqlite3
 cours_sur_drf.md
+
+__pycache__/
+*.py[cod]

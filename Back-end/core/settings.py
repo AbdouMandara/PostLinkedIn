@@ -42,14 +42,13 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
 
-    # Apps locales (à décompléter à mesure de leur création à l'étape 6)
+    # Apps locales
     "posts",
-    # "users",        # à activer à la création de l'app users (étape 6)
-    # "ai_generation",  # à activer à la création de l'app ai_generation (étape 6)
+    "users",
+    "ai_generation",
 ]
 
-# TODO (étape 6) : décommenter après création de l'app users avec AbstractUser
-# AUTH_USER_MODEL = "users.User"
+AUTH_USER_MODEL = "users.User"
 
 SITE_ID = 1
 

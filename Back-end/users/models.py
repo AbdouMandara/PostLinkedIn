@@ -93,3 +93,25 @@ class ConnectedSocialAccount(models.Model):
 
     def __str__(self):
         return f"{self.platform} / {self.username} ({self.user.email})"
+
+
+class UserDeviceToken(models.Model):
+    """Lien entre un appareil et ses refresh tokens (jti) pour révocation ciblée."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    device = models.ForeignKey(
+        "users.UserDevice", on_delete=models.CASCADE, related_name="tokens"
+    )
+    jti = models.CharField(max_length=255, unique=True, db_index=True)
+    token_type = models.CharField(max_length=10, default="refresh")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "users_userdevice_token"
+        indexes = [
+            models.Index(fields=["device", "jti"]),
+        ]
+
+    def __str__(self):
+        return f"Token {self.jti[:8]}… sur {self.device}"

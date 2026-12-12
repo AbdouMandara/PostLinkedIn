@@ -262,6 +262,17 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_UNIQUE_EMAIL = True
 
+# Google OAuth Provider Configuration
+ACCOUNT_PROVIDERS = [
+    {
+        "provider": "google",
+        "name": "Google",
+        "client_id": os.getenv("GOOGLE_CLIENT_ID"),
+        "secret": os.getenv("GOOGLE_CLIENT_SECRET"),
+        "scope": ["email", "profile"],
+    }
+]
+
 # ---------------------------------------------------------------------------
 # dj-rest-auth — utilisation des JWT
 # ---------------------------------------------------------------------------

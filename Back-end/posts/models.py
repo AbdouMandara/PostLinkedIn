@@ -2,7 +2,7 @@ import uuid
 
 from django.db import models
 from django.conf import settings
-
+from ai_generation.models import AIGeneration # Import de AIGeneration
 
 class Post(models.Model):
     """Texte original d'un utilisateur — jamais remplacé."""
@@ -25,91 +25,102 @@ class Post(models.Model):
         ]
 
     def __str__(self):
-        return f"Post #{self.pk} par {self.user.email}"
+        return f"Post #{self.id} par {self.user.email}"
 
 
 class Publication(models.Model):
-    """Une publication par plateforme — succès X ≠ succès LinkedIn."""
+    """Une opération de publication (préparation, en attente, publiée) sur une plateforme sociale."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
+    # CHOIX SIMPLIFIÉS : Seulement LinkedIn
     PLATFORM_CHOICES = [
-        ("X", "X"),
         ("LINKEDIN", "LinkedIn"),
     ]
 
+    # Nouveaux statuts métier
     STATUS_CHOICES = [
-        ("PENDING", "En attente"),
-        ("PROCESSING", "En cours"),
+        ("DRAFT", "Brouillon"),
+        ("READY", "Prêt à planifier"),
+        ("SCHEDULED", "Programmé"),
+        ("PUBLISHING", "Publication en cours"),
         ("PUBLISHED", "Publié"),
         ("FAILED", "Échec"),
+        ("CANCELLED", "Annulé"),
     ]
 
     post = models.ForeignKey(
         "posts.Post", on_delete=models.CASCADE, related_name="publications"
     )
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="publications",
+    # Liaison à la génération IA comme source du contenu
+    ai_generation = models.ForeignKey(
+        "ai_generation.AIGeneration", on_delete=models.CASCADE, related_name="publications", null=True, blank=True
     )
     platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES)
-    published_text = models.TextField()
+    
+    # Contenu réel envoyé (instantané)
+    published_content = models.TextField() 
+    
     external_post_id = models.CharField(max_length=255, blank=True, default="")
+    
     status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default="PENDING"
+        max_length=20, choices=STATUS_CHOICES, default="DRAFT"
     )
-    error_message = models.TextField(blank=True, default="")
+    
+    # Champs de suivi métier
+    scheduled_at = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
+    attempt_count = models.IntegerField(default=0)
+    
+    # Gestion des erreurs
+    error_code = models.CharField(max_length=100, blank=True, null=True)
+    error_message = models.TextField(blank=True, null=True)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "posts_publication"
         indexes = [
-            models.Index(fields=["user", "platform", "status"]),
             models.Index(fields=["post", "platform"]),
+            models.Index(fields=["status"]),
             models.Index(fields=["created_at"]),
         ]
 
     def __str__(self):
-        return f"Publication #{self.pk} ({self.platform}) — {self.status}"
+        return f"Publication #{self.id} ({self.platform}) — {self.status}"
 
 
-class PublicationStats(models.Model):
-    """Statistiques réellement disponibles — jamais de zéro factice."""
+class PostAnalytics(models.Model):
+    """Relevés statistiques disponibles, relation 1:M avec Publication."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-
-    AVAILABILITY_CHOICES = [
-        ("AVAILABLE", "Disponible"),
-        ("UNAVAILABLE", "Indisponible"),
-        ("PENDING_APPROVAL", "En attente d'approbation"),
-        ("UNKNOWN", "Inconnu"),
-    ]
-
-    publication = models.OneToOneField(
-        "posts.Publication",
-        on_delete=models.CASCADE,
-        related_name="stats",
+    
+    # Relation 1:M
+    publication = models.ForeignKey(
+        "posts.Publication", on_delete=models.CASCADE, related_name="analytics"
     )
+    
+    # Champs statistiques (NULL si non disponibles)
     impressions = models.PositiveBigIntegerField(null=True, blank=True)
     likes = models.PositiveBigIntegerField(null=True, blank=True)
     comments = models.PositiveBigIntegerField(null=True, blank=True)
     shares = models.PositiveBigIntegerField(null=True, blank=True)
     clicks = models.PositiveBigIntegerField(null=True, blank=True)
+    
+    # Taux d'engagement en DecimalField
+    engagement_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    
+    # Métriques brutes et temps de collecte
     raw_metrics = models.JSONField(null=True, blank=True)
-    fetched_at = models.DateTimeField(null=True, blank=True)
-    availability_status = models.CharField(
-        max_length=20, choices=AVAILABILITY_CHOICES, default="UNKNOWN"
-    )
-    unavailable_reason = models.TextField(blank=True, default="")
+    collected_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = "posts_publicationstats"
+        db_table = "posts_postanalytics"
         indexes = [
-            models.Index(fields=["fetched_at"]),
+            models.Index(fields=["publication", "collected_at"]),
         ]
 
     def __str__(self):
-        return f"Stats publication #{self.publication_id} — {self.availability_status}"
+        return f"Analytics Pub #{self.publication_id} — Collecté le {self.collected_at.date()}"

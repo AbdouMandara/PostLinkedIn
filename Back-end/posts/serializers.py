@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from posts.models import Post, Publication, PublicationStats
+from posts.models import Post, Publication, PostAnalytics
 from users.models import User
 
 class UserSerializer(serializers.ModelSerializer):
@@ -21,10 +21,11 @@ class PostSerializer(serializers.ModelSerializer):
         return PublicationSerializer(obj.publications, many=True).data
 
     def get_stats(self, obj: Post):
-        # Return stats if they exist, otherwise an empty structure
-        if obj.publications.first().stats:
-            return PublicationStatsSerializer(obj.publications.first().stats).data
-        return {}
+        # Retourne l'historique de tous les relevés pour toutes les publications associées au Post
+        # Cette méthode sera remplacée par un endpoint dédié GET /analytics/history/
+        if obj.publications.exists():
+            return PostAnalyticsSerializer(obj.publications.all().prefetch_related('analytics'), many=True).data
+        return []
 
 class PublicationSerializer(serializers.ModelSerializer):
     post_details = serializers.CharField(source='post.text', read_only=True)
@@ -33,7 +34,7 @@ class PublicationSerializer(serializers.ModelSerializer):
         model = Publication
         fields = ('id', 'platform', 'published_text', 'external_post_id', 'status', 'error_message', 'published_at', 'created_at', 'updated_at', 'post_details')
 
-class PublicationStatsSerializer(serializers.ModelSerializer):
+class PostAnalyticsSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PublicationStats
-        fields = ('id', 'impressions', 'likes', 'comments', 'shares', 'clicks', 'raw_metrics', 'fetched_at', 'availability_status', 'unavailable_reason')
+        model = PostAnalytics
+        fields = ('id', 'impressions', 'likes', 'comments', 'shares', 'clicks', 'engagement_rate', 'raw_metrics', 'collected_at', 'created_at')

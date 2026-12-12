@@ -25,10 +25,10 @@ class AIGenerationService:
         twitter_version = f"Version X/Twitter générée pour : {original_text[:50]}..."
         
         # Logique réelle: appeler le client NVIDIA
-        # response = nvidia_client.generate(prompt=original_text, model="nvidia/nemotron-3.5-bolt-e4b", ...)
+        # response = nvidia_client.generate(prompt=original_text, model="nemotron-3.5-rerank-1b", ...)
 
         logger.info("Génération IA simulée terminée.")
         return linkedin_version, twitter_version
 
-# Note: Le modèle spécifique utilisé est 'nvidia/nemotron-3.5-bolt-e4b'
+# Note: Le modèle spécifique utilisé est 'nemotron-3.5-rerank-1b'
 # Ce modèle doit être configuré dans le code du service, pas seulement dans le .env.

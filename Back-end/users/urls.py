@@ -5,6 +5,7 @@ urlpatterns = [
     # Authentification
     path("auth/register/", views.RegisterView.as_view(), name="auth-register"),
     path("auth/login/", views.LoginView.as_view(), name="auth-login"),
+    path("auth/oauth/google/", views.GoogleLoginView.as_view(), name="auth-oauth-google"),
     path("auth/logout/", views.LogoutView.as_view(), name="auth-logout"),
     path("auth/logout-all/", views.LogoutAllView.as_view(), name="auth-logout-all"),
     path("auth/refresh/", views.RefreshView.as_view(), name="auth-refresh"),

@@ -83,6 +83,32 @@ class UserLoginSerializer(serializers.Serializer):
         return attrs
 
 
+class GoogleLoginSerializer(serializers.Serializer):
+    """Connexion Google — jeton Google + métadonnées de l'appareil.
+
+    Le jeton est vérifié côté serveur (signature, audience, émetteur) ; le
+    contenu envoyé par le client n'est jamais fait confiance.
+    """
+
+    id_token = serializers.CharField(required=False, allow_blank=True, trim_whitespace=True)
+    access_token = serializers.CharField(required=False, allow_blank=True, trim_whitespace=True)
+    device_id = serializers.CharField(max_length=255, required=False)
+    device_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    device_type = serializers.ChoiceField(
+        choices=["web", "ios", "android", "other"],
+        default="other",
+        required=False,
+    )
+    browser = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        if not (attrs.get("id_token") or attrs.get("access_token")):
+            raise serializers.ValidationError(
+                {"id_token": "Jeton Google requis."}
+            )
+        return attrs
+
+
 class UserDeviceSerializer(serializers.ModelSerializer):
     """Sérialiseur des appareils connectés."""
 

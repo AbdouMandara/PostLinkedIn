@@ -11,9 +11,11 @@ from rest_framework_simplejwt.token_blacklist.models import (
     OutstandingToken,
 )
 
-from .models import UserDevice, UserDeviceToken
+from .models import User, UserDevice, UserDeviceToken
+from .oauth import GoogleTokenError, GoogleUnavailable, extract_identity
 from .serializers import (
     ConnectedSocialAccountSerializer,
+    GoogleLoginSerializer,
     UserDeviceSerializer,
     UserLoginSerializer,
     UserRegistrationSerializer,
@@ -21,6 +23,76 @@ from .serializers import (
     get_tokens_for_user,
 )
 from .permissions import IsDeviceOwner
+
+
+def _prepare_device(
+    user,
+    device_id=None,
+    device_name="",
+    device_type="other",
+    browser="",
+):
+    """Crée ou met à jour l'appareil de la session (logique commune aux connexions)."""
+    if device_id:
+        device, _ = UserDevice.objects.update_or_create(
+            user=user,
+            device_id=device_id,
+            defaults={
+                "device_name": device_name,
+                "device_type": device_type,
+                "browser": browser,
+                "is_active": True,
+            },
+        )
+    else:
+        device = UserDevice.objects.create(
+            user=user,
+            device_name=device_name or "Appareil sans nom",
+            device_type=device_type,
+            browser=browser,
+            is_active=True,
+        )
+    return device
+
+
+def _auth_response(user, device):
+    """Réponse unique des connexions : profil, paire JWT liée à l'appareil, appareil."""
+    return Response(
+        {
+            "user": UserSerializer(user).data,
+            "tokens": get_tokens_for_user(user, device),
+            "device": UserDeviceSerializer(device).data,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+def _upsert_google_user(identity: dict) -> User:
+    """Relie l'adresse Google à un compte existant, ou crée un nouveau compte."""
+    user = User.objects.filter(email=identity["email"]).first()
+
+    if user is None:
+        return User.objects.create_user(
+            email=identity["email"],
+            username=identity["email"],
+            first_name=identity["first_name"],
+            last_name=identity["last_name"],
+            connected_with_google=True,
+        )
+
+    if not user.is_active:
+        raise GoogleTokenError("Compte désactivé.")
+
+    updates = {"connected_with_google": True}
+    if not user.first_name and identity["first_name"]:
+        updates["first_name"] = identity["first_name"]
+    if not user.last_name and identity["last_name"]:
+        updates["last_name"] = identity["last_name"]
+
+    for field, value in updates.items():
+        setattr(user, field, value)
+    user.save(update_fields=list(updates))
+    return user
 
 
 def _blacklist_device_tokens(device):
@@ -80,35 +152,48 @@ class LoginView(APIView):
         device_type = serializer.validated_data.get("device_type", "other")
         browser = serializer.validated_data.get("browser", "")
 
-        if device_id:
-            device, _ = UserDevice.objects.update_or_create(
-                user=user,
-                device_id=device_id,
-                defaults={
-                    "device_name": device_name,
-                    "device_type": device_type,
-                    "browser": browser,
-                    "is_active": True,
-                },
-            )
-        else:
-            device = UserDevice.objects.create(
-                user=user,
-                device_name=device_name or "Appareil sans nom",
-                device_type=device_type,
-                browser=browser,
-                is_active=True,
-            )
-
-        tokens = get_tokens_for_user(user, device)
-
-        return Response(
-            {
-                "user": UserSerializer(user).data,
-                "tokens": tokens,
-                "device": UserDeviceSerializer(device).data,
-            }
+        device = _prepare_device(
+            user, device_id, device_name, device_type, browser
         )
+        return _auth_response(user, device)
+
+
+class GoogleLoginView(APIView):
+    """Connexion via Google — jeton vérifié côté serveur.
+
+    Réponse identique à /auth/login/ : le même refresh token lié à
+    l'appareil, donc /auth/refresh/ fonctionne de la même manière.
+    """
+
+    permission_classes = [AllowAny]
+    throttle_scope = "login"
+
+    @extend_schema(
+        request=GoogleLoginSerializer,
+        responses={200: dict},
+        tags=["Auth"],
+    )
+    def post(self, request):
+        serializer = GoogleLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        try:
+            identity = extract_identity(data)
+            user = _upsert_google_user(identity)
+        except GoogleUnavailable as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except GoogleTokenError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        device = _prepare_device(
+            user,
+            data.get("device_id"),
+            data.get("device_name", ""),
+            data.get("device_type", "other"),
+            data.get("browser", ""),
+        )
+        return _auth_response(user, device)
 
 
 class LogoutView(APIView):

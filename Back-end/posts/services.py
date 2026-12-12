@@ -42,8 +42,7 @@ class PostService:
                 post=post,
                 defaults={
                     'version_linkedin': linkedin_version,
-                    'version_twitter': twitter_version,
-                    'generated_at': datetime.now()
+                    'version_x': twitter_version,
                 }
             )
             

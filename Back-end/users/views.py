@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -23,6 +24,31 @@ from .serializers import (
     get_tokens_for_user,
 )
 from .permissions import IsDeviceOwner
+
+
+REFRESH_COOKIE_NAME = "refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/auth/"
+
+
+def _set_refresh_cookie(response, refresh: str) -> None:
+    """Dépose le refresh token en cookie httpOnly.
+
+    Le JS du front ne peut jamais le lire : seule l'API l'utilise pour
+    rafraîchir l'access token. `SameSite=Lax` + POST => pas de CSRF.
+    """
+    response.set_cookie(
+        REFRESH_COOKIE_NAME,
+        refresh,
+        max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response) -> None:
+    response.delete_cookie(REFRESH_COOKIE_NAME, path=REFRESH_COOKIE_PATH)
 
 
 def _prepare_device(
@@ -56,15 +82,21 @@ def _prepare_device(
 
 
 def _auth_response(user, device):
-    """Réponse unique des connexions : profil, paire JWT liée à l'appareil, appareil."""
-    return Response(
+    """Réponse unique des connexions : profil, access JWT, appareil.
+
+    Le refresh token part en cookie httpOnly, jamais dans le corps.
+    """
+    tokens = get_tokens_for_user(user, device)
+    response = Response(
         {
             "user": UserSerializer(user).data,
-            "tokens": get_tokens_for_user(user, device),
+            "tokens": {"access": tokens["access"]},
             "device": UserDeviceSerializer(device).data,
         },
         status=status.HTTP_200_OK,
     )
+    _set_refresh_cookie(response, tokens["refresh"])
+    return response
 
 
 def _upsert_google_user(identity: dict) -> User:
@@ -226,7 +258,9 @@ class LogoutView(APIView):
                 if outstanding:
                     BlacklistedToken.objects.get_or_create(token=outstanding)
 
-        return Response({"detail": "Déconnecté."}, status=status.HTTP_200_OK)
+        response = Response({"detail": "Déconnecté."}, status=status.HTTP_200_OK)
+        _clear_refresh_cookie(response)
+        return response
 
 
 class LogoutAllView(APIView):
@@ -239,10 +273,12 @@ class LogoutAllView(APIView):
     def post(self, request):
         _blacklist_user_tokens(request.user)
         UserDevice.objects.filter(user=request.user).update(is_active=False)
-        return Response(
+        response = Response(
             {"detail": "Déconnecté de tous les appareils."},
             status=status.HTTP_200_OK,
         )
+        _clear_refresh_cookie(response)
+        return response
 
 
 class RefreshView(APIView):
@@ -253,8 +289,19 @@ class RefreshView(APIView):
 
     @extend_schema(request=None, responses={200: dict}, tags=["Auth"])
     def post(self, request):
-        refresh_token = request.data.get("refresh")
+        # Cookie httpOnly en priorité ; le corps reste accepté pour les
+        # clients API qui détiennent déjà le token.
+        refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME) or (
+            request.data.get("refresh")
+        )
         device_id = request.data.get("device_id")
+
+        def _reject(message):
+            response = Response(
+                {"error": message}, status=status.HTTP_401_UNAUTHORIZED
+            )
+            _clear_refresh_cookie(response)
+            return response
 
         if not refresh_token:
             return Response(
@@ -267,34 +314,22 @@ class RefreshView(APIView):
             jti = str(untyped["jti"])
             user_id = untyped["user_id"]
         except (TokenError, InvalidToken):
-            return Response(
-                {"error": "Refresh token invalide."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return _reject("Refresh token invalide.")
 
         if BlacklistedToken.objects.filter(token__jti=jti).exists():
-            return Response(
-                {"error": "Token révoqué."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return _reject("Token révoqué.")
 
         try:
             udt = UserDeviceToken.objects.get(jti=jti, token_type="refresh")
         except UserDeviceToken.DoesNotExist:
-            return Response(
-                {"error": "Token non lié à un appareil."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return _reject("Token non lié à un appareil.")
 
         device = udt.device
         user = device.user
 
         # L'appareil doit appartenir au porteur du token et être actif
         if str(user.id) != str(user_id) or not device.is_active:
-            return Response(
-                {"error": "Appareil invalide ou désactivé."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return _reject("Appareil invalide ou désactivé.")
 
         # Rotation : l'ancien refresh token est blacklisté, un nouveau est émis
         outstanding = OutstandingToken.objects.filter(jti=jti).first()
@@ -305,7 +340,9 @@ class RefreshView(APIView):
         device.save()
 
         tokens = get_tokens_for_user(user, device)
-        return Response(tokens)
+        response = Response({"access": tokens["access"]})
+        _set_refresh_cookie(response, tokens["refresh"])
+        return response
 
 
 class ProfileView(APIView):

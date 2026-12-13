@@ -2,11 +2,13 @@
 
 from unittest.mock import patch
 
+from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
 from users.models import User, UserDevice, UserDeviceToken
 from users.oauth import (
@@ -54,8 +56,18 @@ class GoogleLoginViewTests(TestCase):
         body = response.json()
         self.assertEqual(body["user"]["email"], IDENTITY["email"])
         self.assertTrue(body["tokens"]["access"])
-        self.assertTrue(body["tokens"]["refresh"])
+        # Le refresh token n'est plus dans le corps : cookie httpOnly uniquement.
+        self.assertNotIn("refresh", body["tokens"])
         self.assertEqual(body["device"]["device_id"], "device-1")
+
+        morsel = response.cookies["refresh_token"]
+        self.assertTrue(morsel.value)
+        self.assertTrue(morsel["httponly"])
+        self.assertEqual(morsel["samesite"], "Lax")
+        self.assertEqual(morsel["path"], "/api/v1/auth/")
+        # `secure` suit DEBUG (False en test runner Django).
+        self.assertEqual(bool(morsel["secure"]), not settings.DEBUG)
+        refresh = morsel.value
 
         user = User.objects.get(email=IDENTITY["email"])
         self.assertTrue(user.connected_with_google)
@@ -66,7 +78,7 @@ class GoogleLoginViewTests(TestCase):
         device = UserDevice.objects.get(user=user, device_id="device-1")
         self.assertTrue(device.is_active)
         # Le refresh token est bien lié à l'appareil (révocation ciblée).
-        jti = RefreshToken(body["tokens"]["refresh"])["jti"]
+        jti = RefreshToken(refresh)["jti"]
         self.assertTrue(
             UserDeviceToken.objects.filter(device=device, jti=jti).exists()
         )
@@ -124,7 +136,9 @@ class GoogleLoginViewTests(TestCase):
     @patch("users.views.extract_identity", return_value=IDENTITY)
     def test_refresh_token_issued_by_google_login_is_usable(self, _extract):
         response = self.post_google(id_token="fake-jwt", device_id="device-1")
-        refresh = response.json()["tokens"]["refresh"]
+        refresh = response.cookies["refresh_token"].value
+        # On isole le repli « refresh dans le corps » : sans cookie.
+        del self.client.cookies["refresh_token"]
 
         refreshed = self.client.post(
             reverse("auth-refresh"),
@@ -134,7 +148,41 @@ class GoogleLoginViewTests(TestCase):
 
         self.assertEqual(refreshed.status_code, status.HTTP_200_OK)
         self.assertTrue(refreshed.json()["access"])
-        self.assertTrue(refreshed.json()["refresh"])
+        self.assertNotIn("refresh", refreshed.json())
+        # Rotation : un nouveau cookie httpOnly remplace l'ancien.
+        self.assertTrue(refreshed.cookies["refresh_token"].value)
+        self.assertTrue(refreshed.cookies["refresh_token"]["httponly"])
+
+    @patch("users.views.extract_identity", return_value=IDENTITY)
+    def test_refresh_works_from_the_cookie_alone(self, _extract):
+        login = self.post_google(id_token="fake-jwt", device_id="device-1")
+        # Le client de test conserve les cookies comme le navigateur.
+        self.client.cookies["refresh_token"] = login.cookies["refresh_token"].value
+        old_jti = RefreshToken(login.cookies["refresh_token"].value)["jti"]
+
+        refreshed = self.client.post(
+            reverse("auth-refresh"), data={}, content_type="application/json"
+        )
+
+        self.assertEqual(refreshed.status_code, status.HTTP_200_OK)
+        self.assertTrue(refreshed.json()["access"])
+        self.assertNotIn("refresh", refreshed.json())
+        # L'ancien token est bien blacklisté par la rotation.
+        self.assertTrue(
+            BlacklistedToken.objects.filter(token__jti=old_jti).exists()
+        )
+
+    @patch("users.views.extract_identity", return_value=IDENTITY)
+    def test_refresh_rejects_a_missing_token_and_clears_the_cookie(self, _extract):
+        self.post_google(id_token="fake-jwt", device_id="device-1")
+        del self.client.cookies["refresh_token"]
+
+        refreshed = self.client.post(
+            reverse("auth-refresh"), data={}, content_type="application/json"
+        )
+
+        self.assertEqual(refreshed.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", refreshed.json())
 
     @patch("users.views.extract_identity", return_value=IDENTITY)
     def test_login_reuses_the_same_device(self, _extract):
@@ -176,8 +224,35 @@ class LoginViewTests(TestCase):
         body = response.json()
         self.assertEqual(body["user"]["email"], "jane.doe@example.com")
         self.assertTrue(body["tokens"]["access"])
-        self.assertTrue(body["tokens"]["refresh"])
+        self.assertNotIn("refresh", body["tokens"])
         self.assertEqual(body["device"]["device_id"], "device-1")
+        self.assertTrue(response.cookies["refresh_token"].value)
+        self.assertTrue(response.cookies["refresh_token"]["httponly"])
+
+    def test_logout_clears_the_refresh_cookie(self):
+        User.objects.create_user(
+            email="jane.doe@example.com",
+            username="janedoe",
+            password="mot-de-passe-1",
+        )
+        login = self.client.post(
+            self.url,
+            data={
+                "email": "jane.doe@example.com",
+                "password": "mot-de-passe-1",
+                "device_id": "device-1",
+            },
+            content_type="application/json",
+        )
+        access = login.json()["tokens"]["access"]
+
+        logout = self.client.post(
+            reverse("auth-logout"),
+            HTTP_AUTHORIZATION=f"Bearer {access}",
+        )
+
+        self.assertEqual(logout.status_code, status.HTTP_200_OK)
+        self.assertEqual(logout.cookies["refresh_token"].value, "")
 
     def test_login_rejects_bad_credentials(self):
         User.objects.create_user(

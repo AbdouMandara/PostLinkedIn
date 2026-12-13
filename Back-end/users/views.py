@@ -1,5 +1,9 @@
 from django.conf import settings
 from django.utils import timezone
+
+import logging
+
+logger = logging.getLogger(__name__)
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -123,7 +127,10 @@ def _upsert_google_user(identity: dict) -> User:
 
     for field, value in updates.items():
         setattr(user, field, value)
-    user.save(update_fields=list(updates))
+    # Ne sauvegarder que s'il y a quelque chose à mettre à jour :
+    # save(update_fields=[]) lève une ValueError → 500.
+    if updates:
+        user.save(update_fields=list(updates))
     return user
 
 
@@ -217,6 +224,12 @@ class GoogleLoginView(APIView):
             return Response({"error": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         except GoogleTokenError as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as exc:  # ne jamais exposer un 500 brut au client
+            logger.exception("Erreur inattendue lors de la connexion Google : %s", exc)
+            return Response(
+                {"error": "Connexion Google échouée, réessayez plus tard."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
         device = _prepare_device(
             user,

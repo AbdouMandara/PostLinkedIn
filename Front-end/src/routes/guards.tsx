@@ -53,13 +53,16 @@ export function RequireAuth() {
 /** Sur `/join` : renvoie vers l'espace connecté si la session existe déjà. */
 export function RedirectIfAuth() {
   const session = useSession()
+  const location = useLocation()
 
   if (session.isPending) {
     return <PageLoader full label="Vérification de la session…" />
   }
 
   if (session.data) {
-    return <Navigate to="/app" replace />
+    // Reprend la destination d'origine si l'utilisateur en avait une.
+    const from = (location.state as { from?: string } | null)?.from
+    return <Navigate to={from && from !== '/join' ? from : '/app'} replace />
   }
 
   return <Outlet />

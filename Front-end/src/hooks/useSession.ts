@@ -1,14 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchSession,
-  login,
+  loginWithGoogle,
   logout,
   logoutAll,
-  register,
 } from '../services/auth.service'
 import { setAccessToken } from '../lib/api'
 import { queryKeys } from './queryKeys'
-import type { CredentialsInput, RegisterInput } from '../services/auth.service'
 
 /**
  * Session courante : `loading` pendant le rafraîchissement du cookie,
@@ -24,31 +22,19 @@ export function useSession() {
   })
 }
 
-/** `true` tant que la session n'est pas résolue (cookie à rafraîchir). */
-export function useAuthReady() {
-  const session = useSession()
-  return !session.isPending
-}
-
-export function useLogin() {
+/**
+ * Connexion via Google : le `id_token` est vérifié côté serveur, la réponse
+ * pose l'access token en mémoire et alimente le cache de session — ce qui
+ * déclenche la redirection depuis `RedirectIfAuth`.
+ */
+export function useGoogleLogin() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (values: CredentialsInput) => login(values),
+    mutationFn: (idToken: string) => loginWithGoogle(idToken),
     onSuccess: (data) => {
       setAccessToken(data.tokens.access)
       queryClient.setQueryData(queryKeys.session, data.user)
-    },
-  })
-}
-
-export function useRegister() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (values: RegisterInput) => register(values),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.session })
     },
   })
 }

@@ -7,8 +7,6 @@ import { AppRoutes } from './index'
 
 vi.mock('../services/auth.service', () => ({
   fetchSession: vi.fn(),
-  login: vi.fn(),
-  register: vi.fn(),
   loginWithGoogle: vi.fn(),
   logout: vi.fn(),
   logoutAll: vi.fn(),

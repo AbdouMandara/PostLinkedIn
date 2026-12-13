@@ -30,19 +30,27 @@ export function createTestQueryClient() {
 export interface RenderWithProvidersOptions {
   /** URL de départ du `MemoryRouter`. */
   route?: string
+  /** État de route (ex. `{ from }` posé par le gardien). */
+  state?: unknown
   queryClient?: QueryClient
 }
 
 /** Rend un composant avec routeur + TanStack Query, comme en production. */
 export function renderWithProviders(
   ui: ReactElement,
-  { route = '/', queryClient = createTestQueryClient() }: RenderWithProvidersOptions = {},
+  {
+    route = '/',
+    state,
+    queryClient = createTestQueryClient(),
+  }: RenderWithProvidersOptions = {},
   options?: Omit<RenderOptions, 'wrapper'>,
 ) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={[{ pathname: route, state }]}>
+          {children}
+        </MemoryRouter>
       </QueryClientProvider>
     )
   }

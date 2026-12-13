@@ -8,10 +8,8 @@ import { useSession } from './useSession'
 
 vi.mock('../services/auth.service', () => ({
   fetchSession: vi.fn(),
-  login: vi.fn(),
   logout: vi.fn(),
   logoutAll: vi.fn(),
-  register: vi.fn(),
 }))
 
 const fetchSessionMock = vi.mocked(authService.fetchSession)

@@ -3,18 +3,6 @@ import { getDeviceId, getDeviceName, getDeviceType } from '../lib/device'
 import { authSessionSchema, userSchema } from '../schemas/api.schema'
 import type { AuthSession, User } from '../types/api'
 
-export interface CredentialsInput {
-  email: string
-  password: string
-}
-
-export interface RegisterInput {
-  username: string
-  email: string
-  password: string
-  password_confirm: string
-}
-
 /** Payload appareil commun aux connexions (l'API le relie aux tokens). */
 function devicePayload() {
   return {
@@ -23,21 +11,6 @@ function devicePayload() {
     device_type: getDeviceType(),
     browser: getDeviceName(),
   }
-}
-
-/** `POST /api/v1/auth/login/` → session ; le refresh part en cookie httpOnly. */
-export async function login(credentials: CredentialsInput): Promise<AuthSession> {
-  const { data } = await api.post<unknown>('/auth/login', {
-    ...credentials,
-    ...devicePayload(),
-  })
-  return authSessionSchema.parse(data)
-}
-
-/** `POST /api/v1/auth/register/` → nouvel utilisateur (connexion ensuite). */
-export async function register(input: RegisterInput): Promise<User> {
-  const { data } = await api.post<unknown>('/auth/register', input)
-  return userSchema.parse(data)
 }
 
 /** `POST /api/v1/auth/oauth/google/` — jeton Google vérifié côté serveur. */

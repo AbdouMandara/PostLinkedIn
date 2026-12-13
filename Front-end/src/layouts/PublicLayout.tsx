@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { buttonStyles } from '../components/ui/buttonStyles'
 import { Logo } from '../components/ui/Logo'
 
@@ -7,6 +7,10 @@ import { Logo } from '../components/ui/Logo'
  * En-tête sobre, contenu au centre, pied de page discret.
  */
 export function PublicLayout() {
+  const location = useLocation()
+  // Inutile de proposer « Rejoins-nous » sur la page de connexion elle-même.
+  const showJoinCta = location.pathname !== '/join'
+
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
@@ -19,9 +23,11 @@ export function PublicLayout() {
             <Logo />
           </Link>
 
-          <Link to="/join" className={buttonStyles({ size: 'sm' })}>
-            Rejoins-nous
-          </Link>
+          {showJoinCta && (
+            <Link to="/join" className={buttonStyles({ size: 'sm' })}>
+              Rejoins-nous
+            </Link>
+          )}
         </div>
       </header>
 

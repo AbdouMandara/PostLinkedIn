@@ -17,6 +17,13 @@ export default defineConfig({
     tailwindcss(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  server: {
+    // Même origine en dev : le navigateur envoie le cookie httpOnly
+    // (SameSite=Lax) sans passer par CORS. Vite relaie /api vers Django.
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

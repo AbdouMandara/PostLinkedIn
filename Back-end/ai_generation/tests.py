@@ -1,12 +1,40 @@
-"""Tests d'isolation de l'API des générations IA."""
+"""Tests d'isolation de l'API des générations IA + du service de génération."""
+
+import os
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from ai_generation.models import AIGeneration
+from ai_generation.services import AIGenerationService
 from posts.models import Post
 from users.models import User
+
+
+class AIGenerationServiceTests(TestCase):
+    """Le service réel doit renvoyer les deux versions (régression NameError)."""
+
+    def test_generate_content_returns_both_versions(self):
+        # L'implémentation réelle commentait l'assignation de linkedin_version :
+        # le endpoint renvoyait alors un 500 « name 'linkedin_version' ... ».
+        with patch.dict(os.environ, {"NVIDIA_API_KEY": "cle-de-test"}):
+            service = AIGenerationService()
+            linkedin, twitter = service.generate_content(
+                post_id="post-1",
+                original_text="Mon idée de post pour LinkedIn et X",
+            )
+
+        self.assertTrue(linkedin)
+        self.assertTrue(twitter)
+        self.assertIn("Mon idée de post", linkedin)
+        self.assertIn("Mon idée de post", twitter)
+
+    def test_missing_api_key_is_reported(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(ValueError):
+                AIGenerationService()
 
 
 class AIGenerationViewSetIsolationTests(TestCase):

@@ -21,7 +21,9 @@ class AIGenerationService:
         """
         logger.info(f"Lancement de la génération IA pour Post ID {post_id}...")
 
-        # --- SIMULATION d'appel API réel ---\n        # Ici, on utiliserait self.api_key pour l'appel API.\n        linkedin_version = f"Version LinkedIn générée pour : {original_text[:50]}..."
+        # --- SIMULATION d'appel API réel ---
+        # Ici, on utiliserait self.api_key pour l'appel API.
+        linkedin_version = f"Version LinkedIn générée pour : {original_text[:50]}..."
         twitter_version = f"Version X/Twitter générée pour : {original_text[:50]}..."
         
         # Logique réelle: appeler le client NVIDIA

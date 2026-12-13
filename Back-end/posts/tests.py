@@ -91,3 +91,38 @@ class PostViewSetIsolationTests(TestCase):
 
         # 404 avant même l'appel au service IA : le post n'existe pas pour Alice.
         self.assertEqual(response.status_code, 404)
+
+
+class GenerateAiEndpointTests(TestCase):
+    """Contrat de `POST /posts/posts/{id}/generate_ai/` (consommé par le front)."""
+
+    list_url = "/api/v1/posts/posts/"
+
+    def setUp(self):
+        cache.delete("throttle_anon_127.0.0.1")
+        self.api = APIClient()
+        self.alice = User.objects.create_user(
+            username="alice", email="alice@example.com", password="motdepasse1"
+        )
+        self.post = Post.objects.create(user=self.alice, text="Mon idée de post")
+
+    @patch(
+        "posts.services.AIGenerationService.generate_content",
+        return_value=("Version LinkedIn.", "Version X."),
+    )
+    def test_returns_status_message_and_both_versions(self, _generate):
+        self.api.force_authenticate(self.alice)
+
+        response = self.api.post(f"{self.list_url}{self.post.id}/generate_ai/")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(sorted(body), ["message", "status", "versions"])
+        self.assertEqual(sorted(body["versions"]), ["linkedin", "twitter"])
+        self.assertEqual(body["versions"]["linkedin"], "Version LinkedIn.")
+        self.assertEqual(body["versions"]["twitter"], "Version X.")
+
+        # Les deux versions sont persistées pour l'historique.
+        generation = AIGeneration.objects.get(post=self.post)
+        self.assertEqual(generation.version_linkedin, "Version LinkedIn.")
+        self.assertEqual(generation.version_x, "Version X.")

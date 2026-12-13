@@ -1,6 +1,7 @@
 from rest_framework.decorators import action
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+from django.core.exceptions import ObjectDoesNotExist
 from posts.models import Post
 from posts.serializers import PostSerializer
 from posts.permissions import IsPostOwner
@@ -14,6 +15,10 @@ class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [IsAuthenticated, IsPostOwner]
+
+    def get_queryset(self):
+        """Chaque utilisateur ne voit que ses propres posts."""
+        return Post.objects.filter(user=self.request.user).order_by("-created_at")
 
     # Permet la création, mais uniquement si authentifié (IsAuthenticated est déjà checké)
     def perform_create(self, serializer):

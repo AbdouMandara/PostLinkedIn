@@ -6,6 +6,8 @@ from posts.services import PostService
 from ai_generation.models import AIGeneration
 import uuid
 from django.core.exceptions import ObjectDoesNotExist
+from django.core.cache import cache
+from rest_framework.test import APIClient
 
 class PostModelTest(TestCase):
     def setUp(self):
@@ -41,3 +43,51 @@ class PostGenerationServiceTest(TestCase):
     def test_ai_content_generation_post_not_found(self):
         with self.assertRaises(ObjectDoesNotExist):
             PostService.generate_ai_content(post_id=str(uuid.uuid4()))
+
+
+class PostViewSetIsolationTests(TestCase):
+    """L'API ne doit jamais exposer les posts d'un autre utilisateur."""
+
+    list_url = "/api/v1/posts/posts/"
+
+    def setUp(self):
+        # Compteur de throttle partagé avec le serveur de dev (Redis).
+        cache.delete("throttle_anon_127.0.0.1")
+        self.api = APIClient()
+        self.alice = User.objects.create_user(
+            username="alice", email="alice@example.com", password="motdepasse1"
+        )
+        self.bob = User.objects.create_user(
+            username="bob", email="bob@example.com", password="motdepasse1"
+        )
+        self.alice_post = Post.objects.create(user=self.alice, text="Post d'Alice")
+        self.bob_post = Post.objects.create(user=self.bob, text="Post de Bob")
+
+    def test_list_requires_authentication(self):
+        response = self.api.get(self.list_url)
+
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_list_returns_only_my_posts(self):
+        self.api.force_authenticate(self.alice)
+
+        response = self.api.get(self.list_url)
+
+        self.assertEqual(response.status_code, 200)
+        results = response.json()["results"]
+        self.assertEqual([post["text"] for post in results], ["Post d'Alice"])
+
+    def test_cannot_retrieve_another_users_post(self):
+        self.api.force_authenticate(self.alice)
+
+        response = self.api.get(f"{self.list_url}{self.bob_post.id}/")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_cannot_generate_ai_on_another_users_post(self):
+        self.api.force_authenticate(self.alice)
+
+        response = self.api.post(f"{self.list_url}{self.bob_post.id}/generate_ai/")
+
+        # 404 avant même l'appel au service IA : le post n'existe pas pour Alice.
+        self.assertEqual(response.status_code, 404)

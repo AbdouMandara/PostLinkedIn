@@ -1,43 +1,46 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   PostBridge — charte graphique (source unique de vérité)
+   PostBridge — charte graphique
+   Source unique : `Instructions_backend.md`, section « Charte ».
 
-   Les tokens ci-dessous alimentent à la fois :
-   - les utilitaires Tailwind  (`bg-canvas`, `text-ink`, `bg-brand`, …) ;
-   - le thème daisyUI défini juste en dessous (via `var(--color-…)`).
+   Les tokens ci-dessous alimentent à la fois les utilitaires Tailwind
+   (`bg-canvas`, `text-ink`, `bg-brand`, …) et le thème daisyUI défini
+   juste en dessous (via `var(--color-…)`).
 
-   NB : dans daisyUI, le rôle « accent » existe déjà (`bg-accent`), donc
-   l'accent de la charte est exposé sous le nom `brand` :
-   charte « accent »       → `--color-brand`
-   charte « accent-soft »  → `--color-brand-soft`
-   charte « accent-strong »→ `--color-brand-strong`
-   Charte « erreur »       → rôle daisyUI `error` (`bg-error`, `text-error`)
+   Noms de la charte → noms du code :
+     --color-background     → `canvas`      (fond de page)
+     --color-surface        → `surface`     (cartes, champs)
+     --color-border         → `line`        (filets)
+     --color-text*          → `ink*`        (textes)
+     --color-primary*       → `brand*`      (le nom `primary`/`secondary`/
+                                              `accent` est réservé aux rôles
+                                              daisyUI, qui portent les mêmes
+                                              valeurs de la charte)
    ========================================================================= */
 @theme static {
-  /* Polices (chargées dans index.html) */
-  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Typographie (chargée dans index.html) */
+  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; /* --font-heading */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; /* --font-body */
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Surfaces */
-  --color-canvas: #fcfcfd;
-  --color-surface-1: #f7f8fa;
-  --color-surface-2: #f0f2f5;
-  --color-line: #e4e7ec;
+  /* Backgrounds */
+  --color-canvas: #faf8fb;
+  --color-surface: #ffffff;
+  --color-line: #e8e1eb;
 
   /* Textes */
-  --color-ink: #101828;
-  --color-ink-soft: #475467;
-  --color-ink-mute: #98a2b3;
+  --color-ink: #241c29;
+  --color-ink-soft: #716978;
+  --color-ink-mute: #aaa2ae;
 
-  /* Accent */
-  --color-brand: #7c5cfc;
-  --color-brand-soft: #f4f1fe;
-  --color-brand-strong: #6b4ae0;
+  /* Brand */
+  --color-brand: #331344;
+  --color-brand-light: #5b3470;
+  --color-brand-soft: #eee7f2;
 
   /* Ombres douces */
-  --shadow-soft: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.08);
+  --shadow-soft: 0 1px 2px rgb(36 28 41 / 0.05), 0 1px 3px rgb(36 28 41 / 0.08);
 }
 
 /* Un seul thème actif : celui de la charte. Les 35 thèmes intégrés sont
@@ -53,32 +56,31 @@
   prefersdark: false;
   color-scheme: light;
 
-  /* Surfaces */
-  --color-base-100: var(--color-canvas);
-  --color-base-200: var(--color-surface-1);
-  --color-base-300: var(--color-surface-2);
+  /* Surfaces : cartes blanches posées sur le fond #FAF8FB */
+  --color-base-100: var(--color-surface);
+  --color-base-200: var(--color-canvas);
+  --color-base-300: var(--color-brand-soft);
   --color-base-content: var(--color-ink);
 
-  /* Rôles */
+  /* Rôles = bloc « Brand » de la charte */
   --color-primary: var(--color-brand);
   --color-primary-content: #ffffff;
-  --color-secondary: var(--color-brand-strong);
+  --color-secondary: #8b6b9b;
   --color-secondary-content: #ffffff;
-  --color-accent: var(--color-brand);
-  --color-accent-content: #ffffff;
+  --color-accent: #d9a441;
+  --color-accent-content: #241c29; /* or clair : texte sombre (contraste AA) */
   --color-neutral: var(--color-ink);
   --color-neutral-content: #ffffff;
 
-  /* Sémantiques (charte) */
-  --color-success: #17b26a;
-  --color-success-content: #ffffff;
-  --color-warning: #f79009;
-  --color-warning-content: #ffffff;
-  --color-error: #f04438;
-  --color-error-content: #ffffff;
-  /* La charte ne définit pas de bleu « info » : on réutilise l'accent. */
-  --color-info: var(--color-brand);
+  /* États = bloc « States » de la charte, contenu adapté au contraste AA */
+  --color-info: #3478b9;
   --color-info-content: #ffffff;
+  --color-success: #21865b;
+  --color-success-content: #ffffff;
+  --color-warning: #d28a26;
+  --color-warning-content: #241c29;
+  --color-error: #c74747;
+  --color-error-content: #ffffff;
 
   /* Formes & densité */
   --radius-selector: 0.5rem;

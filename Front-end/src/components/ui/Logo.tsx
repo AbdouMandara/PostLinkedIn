@@ -47,7 +47,7 @@ export function Logo({ className, withText = true }: LogoProps) {
       <BrandMark />
       {withText && (
         <span className="font-display text-lg font-semibold tracking-tight text-ink">
-          Post<span className="text-brand">Bridge</span>
+          Post<span className="text-brand-light">Bridge</span>
         </span>
       )}
     </span>

@@ -26,10 +26,10 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-content shadow-soft hover:bg-primary/90',
   secondary: 'bg-secondary text-secondary-content hover:bg-secondary/90',
-  soft: 'bg-brand-soft text-brand-strong hover:bg-brand/10',
+  soft: 'bg-brand-soft text-brand-light hover:bg-brand/10',
   outline:
-    'border border-line bg-base-100 text-ink hover:border-ink-mute/60 hover:bg-surface-1',
-  ghost: 'text-ink-soft hover:bg-surface-1 hover:text-ink',
+    'border border-line bg-base-100 text-ink hover:border-ink-mute/60 hover:bg-canvas',
+  ghost: 'text-ink-soft hover:bg-canvas hover:text-ink',
   danger: 'bg-error text-error-content hover:bg-error/90',
 }
 

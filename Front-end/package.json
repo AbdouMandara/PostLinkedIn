@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@getpapillon/papicons": "^0.2.4",
+    "@hookform/resolvers": "^7.0.15",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.102.8",
     "axios": "^1.20.0",

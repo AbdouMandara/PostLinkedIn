@@ -1,35 +1,243 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight } from '@getpapillon/papicons'
+import { ArrowRight, Check, Copy, PenAlt, Sparkles } from '@getpapillon/papicons'
+import { LinkedinMark, XMark } from '../components/brand/Marks'
+import { Reveal } from '../components/Reveal'
 import { buttonStyles } from '../components/ui/buttonStyles'
+import { Card } from '../components/ui/Card'
+import { cn } from '../lib/cn'
 
-/**
- * Page d'accueil — `GET /`.
- * Coquille : la mise en page complète arrive à l'étape « landing ».
- */
+const steps = [
+  {
+    icon: PenAlt,
+    title: 'Écris ton idée',
+    description: 'Une phrase suffit : ce que tu veux dire, à qui, et pourquoi.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Deux versions sont générées',
+    description:
+      'Une version pensée pour le format LinkedIn, une autre pour X.',
+  },
+  {
+    icon: Copy,
+    title: 'Copie et publie',
+    description: "Tu gardes la main : rien n'est publié sans toi.",
+  },
+]
+
+const benefits = [
+  {
+    title: 'Un texte, deux rédactions',
+    description:
+      'LinkedIn attend de la profondeur, X de la concision. PostBridge écrit les deux à partir de la même idée.',
+  },
+  {
+    title: 'Tu gardes la main',
+    description:
+      'Aucune publication automatique : tu relis, tu ajustes, tu copies, tu colles.',
+  },
+  {
+    title: 'Rien ne se perd',
+    description:
+      'Chaque génération reste dans ton historique et se retrouve en un clic.',
+  },
+]
+
+/** Page d'accueil — `GET /`. */
 export default function LandingPage() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
-      <div className="max-w-2xl">
-        <p className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-soft">
-          De l'idée à la publication
-        </p>
+    <>
+      {/* Hero ---------------------------------------------------------------- */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-soft">
+              De l'idée à la publication
+            </p>
 
-        <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-          Transforme une idée en posts prêts à publier.
-        </h1>
+            <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.06] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
+              Transforme une idée en{' '}
+              <span className="text-brand-light">posts prêts à publier</span>.
+            </h1>
 
-        <p className="mt-5 text-lg leading-relaxed text-ink-soft">
-          PostBridge rédige deux versions de ton message — LinkedIn et X —
-          à partir d'une simple idée.
-        </p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
+              PostBridge rédige deux versions de ton message — LinkedIn et X —
+              à partir d'une simple idée.
+            </p>
 
-        <div className="mt-8">
-          <Link to="/join" className={buttonStyles({ size: 'lg' })}>
-            Rejoins-nous
-            <ArrowRight size={18} />
-          </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/join" className={buttonStyles({ size: 'lg' })}>
+                Rejoins-nous
+                <ArrowRight size={18} />
+              </Link>
+              <a
+                href="#comment-ca-marche"
+                className={buttonStyles({ variant: 'ghost', size: 'lg' })}
+              >
+                Voir comment ça marche
+              </a>
+            </div>
+          </div>
+
+          {/* Aperçu produit : décoratif, décrit en une phrase. */}
+          <Reveal delay={120}>
+            <Card
+              role="img"
+              aria-label="Aperçu : une idée transformée en deux versions prêtes à copier-coller, une pour LinkedIn et une pour X."
+              className="overflow-hidden p-0"
+            >
+              <div className="border-b border-line bg-canvas px-5 py-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-mute">
+                  Ton idée
+                </p>
+                <p className="mt-1.5 text-sm text-ink">
+                  « On lance enfin notre espace d'équipe — trois semaines de
+                  travail. »
+                </p>
+              </div>
+
+              <div className="grid gap-3 p-4 sm:grid-cols-2">
+                <div className="rounded-field border border-line bg-base-100 p-3.5">
+                  <div className="flex items-center gap-2 text-ink">
+                    <LinkedinMark className="size-4" />
+                    <span className="text-xs font-semibold">LinkedIn</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                    Trois semaines de travail aboutissent aujourd'hui : notre
+                    espace d'équipe est ouvert. Ce qui a pris le plus de temps
+                    n'est pas le code, mais les choix…
+                  </p>
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-field bg-canvas px-2 py-1 text-[11px] font-medium text-ink-soft">
+                    <Copy size={12} />
+                    Copier
+                  </span>
+                </div>
+
+                <div className="rounded-field border border-line bg-base-100 p-3.5">
+                  <div className="flex items-center gap-2 text-ink">
+                    <XMark className="size-4" />
+                    <span className="text-xs font-semibold">X</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                    Trois semaines de travail. Notre espace d'équipe est
+                    ouvert. Le plus long a été de choisir quoi ne pas faire.
+                  </p>
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-field bg-canvas px-2 py-1 text-[11px] font-medium text-ink-soft">
+                    <Copy size={12} />
+                    Copier
+                  </span>
+                </div>
+              </div>
+            </Card>
+          </Reveal>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Étapes -------------------------------------------------------------- */}
+      <section
+        id="comment-ca-marche"
+        aria-labelledby="titre-etapes"
+        className="scroll-mt-20 border-t border-line bg-surface"
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <Reveal>
+            <h2
+              id="titre-etapes"
+              className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+            >
+              Comment ça marche
+            </h2>
+            <p className="mt-2 max-w-2xl text-ink-soft">
+              Trois gestes, pas un de plus.
+            </p>
+          </Reveal>
+
+          <ol className="mt-10 grid gap-6 sm:grid-cols-3">
+            {steps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal delay={index * 90}>
+                  <Card className="h-full p-5">
+                    <span className="grid size-9 place-items-center rounded-field bg-brand-soft text-brand-light">
+                      <step.icon size={18} />
+                    </span>
+                    <p className="mt-4 text-xs font-medium text-ink-mute">
+                      {String(index + 1).padStart(2, '0')}
+                    </p>
+                    <h3 className="mt-1 font-display text-base font-semibold text-ink">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                      {step.description}
+                    </p>
+                  </Card>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Bénéfices ----------------------------------------------------------- */}
+      <section
+        aria-labelledby="titre-benefices"
+        className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
+      >
+        <Reveal>
+          <h2
+            id="titre-benefices"
+            className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+          >
+            Ce que tu obtiens
+          </h2>
+        </Reveal>
+
+        <ul className="mt-10 grid gap-8 sm:grid-cols-3">
+          {benefits.map((benefit, index) => (
+            <li key={benefit.title}>
+              <Reveal delay={index * 90}>
+                <span className="grid size-9 place-items-center rounded-field bg-brand-soft text-brand-light">
+                  <Check size={18} />
+                </span>
+                <h3 className="mt-4 font-display text-base font-semibold text-ink">
+                  {benefit.title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                  {benefit.description}
+                </p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Appel final --------------------------------------------------------- */}
+      <section
+        aria-labelledby="titre-cta"
+        className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6"
+      >
+        <Reveal>
+          <div className="rounded-box bg-primary px-6 py-10 text-center shadow-soft sm:px-12 sm:py-14">
+            <h2
+              id="titre-cta"
+              className="font-display text-2xl font-semibold tracking-tight text-primary-content sm:text-3xl"
+            >
+              Prêt à écrire ton premier post ?
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-primary-content/85 sm:text-base">
+              Crée ton compte, écris une idée, récupère tes deux versions.
+            </p>
+            <div className="mt-7 flex justify-center">
+              <Link
+                to="/join"
+                className={cn(buttonStyles({ size: 'lg', variant: 'outline' }))}
+              >
+                Rejoins-nous
+                <ArrowRight size={18} />
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+    </>
   )
 }

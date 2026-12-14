@@ -21,7 +21,7 @@ export default defineConfig({
     // Même origine en dev : le navigateur envoie le cookie httpOnly
     // (SameSite=Lax) sans passer par CORS. Vite relaie /api vers Django.
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
+      '/api': { target: 'http://127.0.0.1:8001', changeOrigin: false },
     },
   },
   test: {

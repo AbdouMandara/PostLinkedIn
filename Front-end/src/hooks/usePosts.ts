@@ -3,6 +3,7 @@ import { createPost, generateAi, listPosts } from '../services/posts.service'
 import { pageFromUrl } from '../lib/pagination'
 import { queryKeys } from './queryKeys'
 import type { CreatePostInput } from '../services/posts.service'
+import type { AiGenerationResult } from '../types/api'
 
 /** Posts de l'utilisateur, paginés (20 par page), du plus récent au plus ancien. */
 export function usePosts() {
@@ -42,6 +43,9 @@ export function useGenerateAi() {
 /**
  * Parcours « créer puis générer » de la page de création :
  * le post est d'abord enregistré, puis ses deux versions sont produites.
+ * Si la génération IA échoue, le post est quand même retourné (avec
+ * `generationError`) pour que l'utilisateur puisse réessayer sans
+ * recréer le post.
  */
 export function useCreateAndGenerate() {
   const queryClient = useQueryClient()
@@ -49,8 +53,17 @@ export function useCreateAndGenerate() {
   return useMutation({
     mutationFn: async (text: string) => {
       const post = await createPost({ text })
-      const result = await generateAi(post.id)
-      return { post, result }
+
+      let result: AiGenerationResult | null = null
+      let generationError: unknown = null
+
+      try {
+        result = await generateAi(post.id)
+      } catch (err) {
+        generationError = err
+      }
+
+      return { post, result, generationError }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.posts })

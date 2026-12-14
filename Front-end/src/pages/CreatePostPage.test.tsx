@@ -2,12 +2,17 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCreateAndGenerate } from '../hooks/usePosts'
+import { generateAi } from '../services/posts.service'
 import { renderWithProviders } from '../test/render'
 import CreatePostPage from './CreatePostPage'
 
 vi.mock('../hooks/usePosts', () => ({ useCreateAndGenerate: vi.fn() }))
+vi.mock('../services/posts.service', () => ({
+  generateAi: vi.fn(),
+}))
 
 const createMock = vi.mocked(useCreateAndGenerate)
+const generateAiMock = vi.mocked(generateAi)
 
 const versions = {
   linkedin: 'Version LinkedIn prête à coller.',
@@ -254,5 +259,47 @@ describe('CreatePostPage', () => {
     const button = screen.getByRole('button', { name: 'Génération…' })
     expect(button).toHaveAttribute('aria-busy', 'true')
     expect(button).toBeDisabled()
+  })
+
+  it('garde le post créé et propose un retry quand la génération échoue', async () => {
+    const user = userEvent.setup()
+    const mutate = vi.fn((_text: string, options?: { onSuccess?: (data: unknown) => void }) => {
+      options?.onSuccess?.({
+        post: { id: 'p-1' },
+        result: null,
+        generationError: new Error('Échec génération'),
+      })
+    })
+    stubCreate({ mutate })
+    generateAiMock.mockResolvedValue(generationResult)
+
+    renderWithProviders(<CreatePostPage />)
+
+    await user.type(screen.getByLabelText('Ton idée'), 'Mon idée de post')
+    await user.click(
+      screen.getByRole('button', { name: 'Générer les deux versions' }),
+    )
+
+    // Le post est créé mais la génération a échoué : on voit l'idée + erreur + retry
+    expect(
+      await screen.findByRole('heading', { name: "L'idée est enregistrée" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Mon idée de post')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /réessayer la génération/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(versions.linkedin)).not.toBeInTheDocument()
+
+    // Le retry régénère et affiche les deux versions
+    await user.click(
+      screen.getByRole('button', { name: /réessayer la génération/i }),
+    )
+
+    expect(generateAiMock).toHaveBeenCalledWith('p-1')
+    expect(
+      await screen.findByRole('heading', { name: 'Tes deux versions sont prêtes' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(versions.linkedin)).toBeInTheDocument()
+    expect(screen.getByText(versions.twitter)).toBeInTheDocument()
   })
 })

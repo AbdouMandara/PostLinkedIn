@@ -56,11 +56,11 @@ api.interceptors.request.use((config) => {
 
 /** Endpoints où un 401 est une réponse métier (mauvais mot de passe…). */
 const AUTH_PATHS = [
-  '/auth/login',
-  '/auth/register',
-  '/auth/refresh',
-  '/auth/oauth/google',
-  '/auth/logout',
+  '/auth/login/',
+  '/auth/register/',
+  '/auth/refresh/',
+  '/auth/oauth/google/',
+  '/auth/logout/',
 ]
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
@@ -71,7 +71,7 @@ let refreshPromise: Promise<string | null> | null = null
 function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = api
-      .post<{ access: string }>('/auth/refresh', {})
+      .post<{ access: string }>('/auth/refresh/', {})
       .then((response) => {
         const token = response.data?.access ?? null
         setAccessToken(token)

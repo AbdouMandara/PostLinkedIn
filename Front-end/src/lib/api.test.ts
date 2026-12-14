@@ -82,10 +82,10 @@ describe('en-tête Authorization', () => {
 
   it('n’envoie aucun en-tête sans token', async () => {
     const calls = useRoutes([
-      { method: 'POST', url: '/auth/login', status: 200, data: {} },
+      { method: 'POST', url: '/auth/login/', status: 200, data: {} },
     ])
 
-    await api.post('/auth/login', {})
+    await api.post('/auth/login/', {})
 
     expect(calls[0].auth).toBeUndefined()
   })
@@ -98,7 +98,7 @@ describe('rafraîchissement sur 401', () => {
       const url = config.url ?? ''
       const method = (config.method ?? 'get').toUpperCase()
 
-      if (method === 'POST' && url === '/auth/refresh') {
+      if (method === 'POST' && url === '/auth/refresh/') {
         return {
           data: { access: 'access-2' },
           status: 200,
@@ -137,13 +137,13 @@ describe('rafraîchissement sur 401', () => {
 
   it('ne rafraîchit pas sur un 401 d’une route d’authentification', async () => {
     const calls = useRoutes([
-      { method: 'POST', url: '/auth/login', status: 401, data: { detail: 'Bad.' } },
-      { method: 'POST', url: '/auth/refresh', status: 200, data: { access: 'x' } },
+      { method: 'POST', url: '/auth/login/', status: 401, data: { detail: 'Bad.' } },
+      { method: 'POST', url: '/auth/refresh/', status: 200, data: { access: 'x' } },
     ])
 
-    await expect(api.post('/auth/login', {})).rejects.toThrow()
+    await expect(api.post('/auth/login/', {})).rejects.toThrow()
 
-    expect(calls.map((c) => c.url)).toEqual(['/auth/login'])
+    expect(calls.map((c) => c.url)).toEqual(['/auth/login/'])
   })
 
   it('notifie la perte de session quand le refresh échoue', async () => {
@@ -152,7 +152,7 @@ describe('rafraîchissement sur 401', () => {
 
     api.defaults.adapter = async (config) => {
       const url = config.url ?? ''
-      const status = url === '/auth/refresh' ? 401 : 401
+      const status = url === '/auth/refresh/' ? 401 : 401
       const response: AxiosResponse = {
         data: { detail: 'nope' },
         status,
@@ -175,7 +175,7 @@ describe('rafraîchissement sur 401', () => {
     const unsubscribe = onUnauthenticated(listener)
 
     useRoutes([
-      { method: 'POST', url: '/auth/refresh', status: 400, data: {} },
+      { method: 'POST', url: '/auth/refresh/', status: 400, data: {} },
       { method: 'GET', url: '/posts/posts/', status: 401, data: {} },
     ])
 

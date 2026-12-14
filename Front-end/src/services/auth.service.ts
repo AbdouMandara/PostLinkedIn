@@ -15,7 +15,7 @@ function devicePayload() {
 
 /** `POST /api/v1/auth/oauth/google/` — jeton Google vérifié côté serveur. */
 export async function loginWithGoogle(idToken: string): Promise<AuthSession> {
-  const { data } = await api.post<unknown>('/auth/oauth/google', {
+  const { data } = await api.post<unknown>('/auth/oauth/google/', {
     id_token: idToken,
     ...devicePayload(),
   })
@@ -25,7 +25,7 @@ export async function loginWithGoogle(idToken: string): Promise<AuthSession> {
 /** `POST /api/v1/auth/logout/` — révoque l'appareil et efface le cookie. */
 export async function logout(): Promise<void> {
   try {
-    await api.post('/auth/logout', { device_id: getDeviceId() })
+    await api.post('/auth/logout/', { device_id: getDeviceId() })
   } finally {
     // L'access token meurt avec la session, même si l'appel échoue.
     setAccessToken(null)
@@ -35,7 +35,7 @@ export async function logout(): Promise<void> {
 /** `POST /api/v1/auth/logout-all/` — révoque tous les appareils. */
 export async function logoutAll(): Promise<void> {
   try {
-    await api.post('/auth/logout-all', {})
+    await api.post('/auth/logout-all/', {})
   } finally {
     setAccessToken(null)
   }

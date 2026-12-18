@@ -117,7 +117,7 @@ interface GenerationCardProps {
   copy: (id: string, text: string) => Promise<void>
   copiedId: string | null
   failedId: string | null
-  /** Archive ou désarchive cette génération. */
+  /** Archive ou désarchive cette génération (clic sur l’icône œil). */
   onArchive: (isArchived: boolean) => void
   archivingId: string | null
 }
@@ -138,7 +138,7 @@ function GenerationCard({
   const archiving = archivingId === id
 
   return (
-    <Card role="group" aria-label={id} className="flex flex-col gap-4 p-0">
+    <Card role="group" aria-label={id} className="flex flex-col gap-4 p-4">
       <div className="px-4 py-3.5">
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 text-sm leading-relaxed text-ink">
@@ -155,7 +155,16 @@ function GenerationCard({
             >
               {generationStatusLabel(status)}
             </span>
-            <EyeIcon archived={is_archived} />
+            <button
+              type="button"
+              onClick={() => void onArchive(!is_archived)}
+              disabled={archiving}
+              aria-busy={archiving || undefined}
+              aria-label={is_archived ? 'Restaurer' : 'Archiver'}
+              className="p-1 hover:bg-canvas rounded-field transition duration-150"
+            >
+              <EyeIcon archived={is_archived} />
+            </button>
           </div>
         </div>
         <p className="mt-2 text-xs text-ink-mute">
@@ -176,22 +185,6 @@ function GenerationCard({
           size={14}
           className={cn('shrink-0', expanded ? 'rotate-180' : '')}
         />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => void onArchive(!is_archived)}
-        disabled={archiving}
-        aria-busy={archiving || undefined}
-        className={cn(
-          buttonStyles({ variant: 'ghost', size: 'sm' }),
-          'w-full text-left',
-          is_archived
-            ? 'bg-error/10 text-error hover:bg-error/20'
-            : 'text-ink-soft hover:bg-canvas hover:text-ink',
-        )}
-      >
-        {archiving ? (is_archived ? 'Restauration…' : 'Archivage…') : is_archived ? 'Restaurer' : 'Archiver'}
       </button>
 
       {expanded && (
@@ -282,11 +275,13 @@ export default function HistoryPage() {
             aria-expanded={filterOpen}
             aria-label="Filtrer les générations"
             className={cn(
-              'rounded-field p-2 text-ink-soft hover:bg-canvas hover:text-ink',
+              'inline-flex items-center gap-2 rounded-field px-3 py-2 text-sm font-medium text-ink-soft',
               filterOpen && 'bg-brand-soft text-brand-light',
+              !filterOpen && 'hover:bg-canvas hover:text-ink',
             )}
           >
             <FilterIcon />
+            <span>Filtre</span>
           </button>
         }
       />

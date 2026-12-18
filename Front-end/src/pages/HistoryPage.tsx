@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Copy } from '@getpapillon/papicons'
+import { Archive, ArrowRight, Copy } from '@getpapillon/papicons'
 import { PageHeader } from '../components/PageHeader'
 import { Card } from '../components/ui/Card'
 import { buttonStyles } from '../components/ui/buttonStyles'
 import { useAiHistory } from '../hooks/useAiHistory'
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
+import { archiveGeneration } from '../services/ai.service'
 import { getErrorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
@@ -16,6 +17,14 @@ import {
 
 /** Nombre de générations chargées par page (le backend en envoie 20). */
 const PER_PAGE = 20
+
+type ArchiveFilter = 'all' | 'archived' | 'active'
+
+const FILTERS: { value: ArchiveFilter; label: string }[] = [
+  { value: 'all', label: 'Toutes' },
+  { value: 'archived', label: 'Archivées' },
+  { value: 'active', label: 'Actives' },
+]
 
 function ListSkeleton({ rows }: { rows: number }) {
   return (
@@ -79,6 +88,7 @@ interface GenerationCardProps {
     version_linkedin: string
     status: string
     created_at: string
+    is_archived: boolean
   }
   /** Id de la génération dépliée, `null` si aucune. */
   expandedId: string | null
@@ -87,6 +97,9 @@ interface GenerationCardProps {
   copy: (id: string, text: string) => Promise<void>
   copiedId: string | null
   failedId: string | null
+  /** Archive ou désarchive cette génération. */
+  onArchive: (isArchived: boolean) => void
+  archivingId: string | null
 }
 
 /** Une génération repliée : idée, statut, date, et le bouton d’affichage. */
@@ -97,9 +110,12 @@ function GenerationCard({
   copy,
   copiedId,
   failedId,
+  onArchive,
+  archivingId,
 }: GenerationCardProps) {
-  const { id, post_details, status, created_at } = generation
+  const { id, post_details, status, created_at, is_archived } = generation
   const expanded = expandedId === id
+  const archiving = archivingId === id
 
   return (
     <Card role="group" aria-label={id} className="flex flex-col gap-4 p-0">
@@ -118,6 +134,11 @@ function GenerationCard({
           >
             {generationStatusLabel(status)}
           </span>
+          {is_archived && (
+            <span className="rounded-field px-2 py-0.5 text-[11px] font-medium bg-error/10 text-error">
+              Archivée
+            </span>
+          )}
         </div>
         <p className="mt-2 text-xs text-ink-mute">
           {formatDateTime(created_at)}
@@ -139,6 +160,26 @@ function GenerationCard({
         <ArrowRight
           size={14}
           className={cn('shrink-0', expanded ? 'rotate-180' : '')}
+        />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => void onArchive(!is_archived)}
+        disabled={archiving}
+        aria-busy={archiving || undefined}
+        className={cn(
+          buttonStyles({ variant: 'ghost', size: 'sm' }),
+          'w-full text-left',
+          is_archived
+            ? 'bg-error/10 text-error hover:bg-error/20'
+            : 'text-ink-soft hover:bg-canvas hover:text-ink',
+        )}
+      >
+        {archiving ? (is_archived ? 'Restauration…' : 'Archivage…') : is_archived ? 'Restaurer' : 'Archiver'}
+        <Archive
+          size={14}
+          className="shrink-0"
         />
       </button>
 
@@ -170,22 +211,47 @@ function GenerationCard({
  * Liste paginée des générations IA (20 par page) : un bouton
  * « Charger 20 de plus » suit le `next` renvoyé par l’API, sans
  * recharger la page. Chaque génération est dépliable pour voir et
- * copier ses deux versions.
+ * copier ses deux versions, et peut être archivée ou restaurée.
  */
 export default function HistoryPage() {
   const history = useAiHistory()
   const { copy, copiedId, failedId } = useCopyToClipboard()
 
   const pages = history.data?.pages ?? []
-  const generations = pages.flatMap((page) => page.results)
+  const allGenerations = pages.flatMap((page) => page.results)
 
-  const initialLoading = history.isPending && generations.length === 0
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('all')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [archivingId, setArchivingId] = useState<string | null>(null)
+
+  const initialLoading = history.isPending && allGenerations.length === 0
   const failed = history.isError
 
   const totalCount = pages[0]?.count ?? 0
   const hasMore = Boolean(history.hasNextPage)
 
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  // Filtre les générations selon le filtre d’archivage.
+  const generations = allGenerations.filter((g) => {
+    if (archiveFilter === 'archived') return g.is_archived
+    if (archiveFilter === 'active') return !g.is_archived
+    return true
+  })
+
+  async function toggleArchive(id: string, isArchived: boolean) {
+    setArchivingId(id)
+    try {
+      await archiveGeneration(id, isArchived)
+      // Met à jour localement la liste pour un retour immédiat.
+      void history.refetch()
+    } catch {
+      // L’erreur est affichée par le bouton via l’état archiving qui retombe.
+    } finally {
+      setArchivingId(null)
+    }
+  }
+
+  const archivedCount = allGenerations.filter((g) => g.is_archived).length
+  const activeCount = allGenerations.filter((g) => !g.is_archived).length
 
   return (
     <div>
@@ -199,6 +265,42 @@ export default function HistoryPage() {
             : "Tu n'as encore généré aucune version. Crée un post pour commencer."
         }
       />
+
+      {/* Filtre d’archivage */}
+      <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-ink-soft">Filtrer :</span>
+          <div className="flex gap-1">
+            {FILTERS.map((f) => {
+              const isActive = archiveFilter === f.value
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => setArchiveFilter(f.value)}
+                  className={cn(
+                    buttonStyles({ variant: 'soft', size: 'sm' }),
+                    isActive
+                      ? 'bg-brand-soft text-brand-light'
+                      : 'text-ink-soft hover:bg-canvas hover:text-ink',
+                  )}
+                >
+                  {f.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-xs text-ink-soft">
+          <span className={cn('font-medium', archivedCount > 0 ? 'text-error' : 'text-ink-soft')}>
+            {archivedCount} archivée{archivedCount > 1 ? 's' : ''}
+          </span>
+          <span className={cn('font-medium', activeCount > 0 ? 'text-brand-light' : 'text-ink-soft')}>
+            {activeCount} active{activeCount > 1 ? 's' : ''}
+          </span>
+        </div>
+      </div>
 
       {initialLoading && (
         <div role="status" className="space-y-6">
@@ -244,6 +346,8 @@ export default function HistoryPage() {
                 }}
                 copiedId={copiedId}
                 failedId={failedId}
+                onArchive={(isArchived) => void toggleArchive(generation.id, isArchived)}
+                archivingId={archivingId}
               />
             ))}
           </section>

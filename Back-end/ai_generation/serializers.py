@@ -7,4 +7,5 @@ class AIGenerationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AIGeneration
-        fields = ('id', 'post', 'version_x', 'version_linkedin', 'model_used', 'prompt_version', 'status', 'error_message', 'created_at', 'updated_at', 'post_details')
+        fields = ('id', 'post', 'version_x', 'version_linkedin', 'model_used', 'prompt_version', 'status', 'error_message', 'created_at', 'updated_at', 'post_details', 'is_archived')
+        read_only_fields = fields

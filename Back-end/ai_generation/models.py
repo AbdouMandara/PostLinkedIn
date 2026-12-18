@@ -30,12 +30,14 @@ class AIGeneration(models.Model):
     error_message = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    is_archived = models.BooleanField(default=False)
 
     class Meta:
         db_table = "ai_generation_aigeneration"
         indexes = [
             models.Index(fields=["post", "status"]),
             models.Index(fields=["created_at"]),
+            models.Index(fields=["is_archived"]),
         ]
 
     def __str__(self):

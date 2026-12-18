@@ -40,6 +40,7 @@ function makeGeneration(index: number): AIGeneration {
     created_at: created,
     updated_at: created,
     post_details: `Idée de post numéro ${index}`,
+    is_archived: false,
   }
 }
 

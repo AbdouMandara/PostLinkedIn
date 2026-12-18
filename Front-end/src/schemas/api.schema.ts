@@ -59,6 +59,7 @@ export const aiGenerationSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   post_details: z.string(),
+  is_archived: z.boolean().optional().default(false),
 })
 
 /** `POST /posts/posts/{id}/generate_ai/` */

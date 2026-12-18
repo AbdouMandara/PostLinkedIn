@@ -9,3 +9,15 @@ export async function listAiGenerations(
   const { data } = await api.get<unknown>('/ai/ai/', { params: { page } })
   return paginatedSchema(aiGenerationSchema).parse(data)
 }
+
+/** `POST /api/v1/ai/ai/{id}/archive/` — archive ou désarchive une génération. */
+export async function archiveGeneration(
+  id: string,
+  isArchived: boolean,
+): Promise<AIGeneration> {
+  const { data } = await api.post<unknown>(
+    `/ai/ai/${encodeURIComponent(id)}/archive/`,
+    { is_archived: isArchived },
+  )
+  return aiGenerationSchema.parse(data)
+}

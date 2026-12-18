@@ -89,7 +89,7 @@ class AIGenerationService:
         try:
             message = data["choices"][0]["message"]
             content = message.get("content") or message.get("reasoning_content")
-            return content.strip()
+            return self._deduplicate(content.strip())
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
             logger.warning("Réponse NVIDIA inattendue : %s", data)
             raise AIGenerationError(
@@ -112,6 +112,35 @@ class AIGenerationService:
 
         logger.info("Génération IA NVIDIA terminée.")
         return linkedin_version, twitter_version
+
+    @staticmethod
+    def _deduplicate(text: str) -> str:
+        """Supprime une éventuelle duplication exacte du contenu généré.
+
+        Certains modèles NVIDIA retournent le texte deux fois de suite
+        (une fois dans le contenu, une fois dans le raisonnement, ou
+        simplement doublé dans le champ ``content``). On ne garde qu'une
+        seule occurrence quand le texte est exactement deux moitiés
+        identiques, séparées ou non par une ligne vide.
+        """
+        if not text:
+            return text
+
+        # Cas 1 : deux moitiés identiques concaténées directement.
+        n = len(text)
+        if n % 2 == 0:
+            half = n // 2
+            if text[:half] == text[half:]:
+                return text[:half].strip()
+
+        # Cas 2 : deux blocs identiques séparés par une ou plusieurs lignes vides.
+        lines = text.split("\n")
+        if len(lines) % 2 == 0 and len(lines) > 0:
+            half = len(lines) // 2
+            if lines[:half] == lines[half:]:
+                return "\n".join(lines[:half]).strip()
+
+        return text
 
     @staticmethod
     def _linkedin_prompt(text: str) -> str:

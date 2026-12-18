@@ -29,7 +29,7 @@ const benefits = [
   {
     title: 'Un texte, deux rédactions',
     description:
-      'LinkedIn attend de la profondeur, X de la concision. PostBridge écrit les deux à partir de la même idée.',
+      'LinkedIn attend de la profondeur, X de la concision. !Pozterrr écrit les deux à partir de la même idée.',
   },
   {
     title: 'Tu gardes la main',
@@ -61,7 +61,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
-              PostBridge rédige deux versions de ton message — LinkedIn et X —
+              !Pozterrr rédige deux versions de ton message — LinkedIn et X —
               à partir d'une simple idée.
             </p>
 

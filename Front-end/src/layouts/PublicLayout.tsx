@@ -14,11 +14,11 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-center gap-4 px-4 sm:px-6">
           <Link
             to="/"
             className="rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
-            aria-label="PostBridge — accueil"
+            aria-label="!Pozterrr — accueil"
           >
             <Logo />
           </Link>
@@ -37,8 +37,8 @@ export function PublicLayout() {
 
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>PostBridge — de l'idée à la publication.</p>
-          <p>© PostBridge</p>
+          <p>!Pozterrr — de l'idée à la publication.</p>
+          <p>© !Pozterrr</p>
         </div>
       </footer>
     </div>

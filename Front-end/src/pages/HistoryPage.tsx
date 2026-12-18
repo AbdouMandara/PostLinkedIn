@@ -216,7 +216,7 @@ export default function HistoryPage() {
             Aucune génération pour l’instant
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-            Écris une idée sur /app/create : PostBridge en sort deux versions,
+            Écris une idée sur /app/create : !Pozterrr en sort deux versions,
             qui restent ici.
           </p>
           <div className="mt-5 flex justify-center">

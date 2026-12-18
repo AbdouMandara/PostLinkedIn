@@ -196,7 +196,7 @@ export default function CreatePostPage() {
     <div>
       <PageHeader
         title="Créer un post"
-        description="Écris ton idée : PostBridge en sort deux versions à copier-coller."
+        description="Écris ton idée : !Pozterrr en sort deux versions à copier-coller."
       />
 
       <form

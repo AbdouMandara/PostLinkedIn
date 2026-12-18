@@ -44,7 +44,7 @@ export default function JoinPage() {
         )}
 
         <p className="mt-6 text-center text-xs leading-relaxed text-ink-mute">
-          Aucun mot de passe : PostBridge s'appuie uniquement sur ton compte
+          Aucun mot de passe : !Pozterrr s'appuie uniquement sur ton compte
           Google.
         </p>
       </div>

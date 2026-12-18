@@ -53,7 +53,7 @@ export function AppLayout() {
           <Link
             to="/app"
             className="shrink-0 rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
-            aria-label="PostBridge — tableau de bord"
+            aria-label="!Pozterrr — tableau de bord"
           >
             <Logo className="hidden sm:inline-flex" />
             <Logo withText={false} className="sm:hidden" />
@@ -61,7 +61,7 @@ export function AppLayout() {
 
           <nav
             aria-label="Navigation principale"
-            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto"
           >
             {tabs.map((tab) => (
               <NavLink

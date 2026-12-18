@@ -159,7 +159,7 @@ export default function DashboardPage() {
             Aucun post pour l’instant
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-            Écris une idée : PostBridge s’occupe des versions LinkedIn et X.
+            Écris une idée : !Pozterrr s’occupe des versions LinkedIn et X.
           </p>
           <div className="mt-5 flex justify-center">
             <Link to="/app/create" className={buttonStyles()}>

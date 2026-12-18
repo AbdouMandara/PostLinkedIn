@@ -41,7 +41,7 @@ describe('charte graphique (index.css)', () => {
     expect(css).toContain('JetBrains Mono')
   })
 
-  it('active le thème PostBridge seul, par défaut (clair)', () => {
+  it('active le thème !Pozterrr seul, par défaut (clair)', () => {
     expect(css).toContain('name: "postbridge"')
     expect(css).toContain('default: true')
     expect(css).toContain('themes: postbridge --default;')

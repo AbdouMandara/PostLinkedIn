@@ -1,7 +1,7 @@
 import { cn } from '../../lib/cn'
 
 /**
- * Marque PostBridge : deux points reliés par un trait (« de l'idée à la
+ * Marque !Pozterrr : deux points reliés par un trait (« de l'idée à la
  * publication »), en blanc sur carré arrondi de la couleur primaire.
  */
 export function BrandMark({ className }: { className?: string }) {
@@ -42,12 +42,12 @@ export function Logo({ className, withText = true }: LogoProps) {
   return (
     <span
       className={cn('inline-flex items-center gap-2.5', className)}
-      aria-label={withText ? undefined : 'PostBridge'}
+      aria-label={withText ? undefined : '!Pozterrr'}
     >
       <BrandMark />
       {withText && (
         <span className="font-display text-lg font-semibold tracking-tight text-ink">
-          Post<span className="text-brand-light">Bridge</span>
+          !<span className="text-brand-light">Pozterrr</span>
         </span>
       )}
     </span>

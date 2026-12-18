@@ -9,8 +9,15 @@ logger = logging.getLogger(__name__)
 
 NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com")
 NVIDIA_CHAT_URL = f"{NVIDIA_BASE_URL.rstrip('/')}/v1/chat/completions"
-NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
 REQUEST_TIMEOUT = int(os.getenv("NVIDIA_REQUEST_TIMEOUT", "30"))
+
+# Paramètres d'inférence (compatibles avec le format OpenAI de NVIDIA NIM).
+NVIDIA_TEMPERATURE = float(os.getenv("NVIDIA_TEMPERATURE", "1"))
+NVIDIA_TOP_P = float(os.getenv("NVIDIA_TOP_P", "0.95"))
+NVIDIA_MAX_TOKENS = int(os.getenv("NVIDIA_MAX_TOKENS", "1024"))
+NVIDIA_SEED = os.getenv("NVIDIA_SEED")
+NVIDIA_ENABLE_THINKING = os.getenv("NVIDIA_ENABLE_THINKING", "true").lower() == "true"
 
 
 class AIGenerationError(Exception):
@@ -33,13 +40,22 @@ class AIGenerationService:
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
+
         payload = {
             "model": NVIDIA_MODEL,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.7,
-            "max_tokens": 1000,
+            "temperature": NVIDIA_TEMPERATURE,
+            "top_p": NVIDIA_TOP_P,
+            "max_tokens": NVIDIA_MAX_TOKENS,
             "stream": False,
+            "parallel_tool_calls": True,
+            "chat_template_kwargs": {"enable_thinking": NVIDIA_ENABLE_THINKING},
         }
+        if NVIDIA_SEED is not None:
+            try:
+                payload["seed"] = int(NVIDIA_SEED)
+            except ValueError:
+                logger.warning("NVIDIA_SEED ignoré (non numérique) : %s", NVIDIA_SEED)
 
         try:
             response = requests.post(
@@ -117,4 +133,4 @@ class AIGenerationService:
         )
 
 # Note: Le modèle spécifique utilisé est configurable via NVIDIA_MODEL
-# (défaut : nvidia/nemotron-3.5-lightning-30b-a3b sur NVIDIA NIM).
+# (défaut : nvidia/nemotron-3.5-bolt-e4b sur NVIDIA NIM).

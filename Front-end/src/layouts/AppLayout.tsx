@@ -58,18 +58,8 @@ export function AppLayout() {
             className="shrink-0 rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
             aria-label="!Pozterrr — tableau de bord"
           >
-            {profileUrl ? (
-              <img
-                src={profileUrl}
-                alt="Photo de profil"
-                className="size-8 shrink-0 rounded-full border border-line object-cover"
-              />
-            ) : (
-              <>
-                <Logo className="hidden sm:inline-flex" />
-                <Logo withText={false} className="sm:hidden" />
-              </>
-            )}
+            <Logo className="hidden sm:inline-flex" />
+            <Logo withText={false} className="sm:hidden" />
           </Link>
 
           <nav
@@ -89,6 +79,14 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+
+          {profileUrl && (
+            <img
+              src={profileUrl}
+              alt="Photo de profil"
+              className="size-8 shrink-0 rounded-full border border-line object-cover"
+            />
+          )}
 
           <button
             type="button"

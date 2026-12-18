@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ArrowRight, Copy } from '@getpapillon/papicons'
+import { ArrowRight, Copy } from '@getpapillon/papicons'
 import { PageHeader } from '../components/PageHeader'
 import { Card } from '../components/ui/Card'
 import { buttonStyles } from '../components/ui/buttonStyles'
 import { useAiHistory } from '../hooks/useAiHistory'
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
 import { archiveGeneration } from '../services/ai.service'
+import { EyeIcon } from '../components/ui/EyeIcon'
 import { getErrorMessage } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
@@ -25,6 +26,25 @@ const FILTERS: { value: ArchiveFilter; label: string }[] = [
   { value: 'archived', label: 'Archivées' },
   { value: 'active', label: 'Actives' },
 ]
+
+/** Icône de filtre (tuyaux de poêle) pour ouvrir le menu. */
+function FilterIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5 stroke-current text-ink-soft"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 7v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7" />
+      <path d="M7 13v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-6" />
+      <path d="M17 13v6a2 2 0 0 0-2 2H7a2 2 0 0 0-2-2v-6" />
+    </svg>
+  )
+}
 
 function ListSkeleton({ rows }: { rows: number }) {
   return (
@@ -124,21 +144,19 @@ function GenerationCard({
           <p className="min-w-0 text-sm leading-relaxed text-ink">
             {truncate(post_details, 140)}
           </p>
-          <span
-            className={cn(
-              'rounded-field px-2 py-0.5 text-[11px] font-medium',
-              status === 'SUCCESS'
-                ? 'bg-brand-soft text-brand-light'
-                : 'bg-canvas text-ink-soft',
-            )}
-          >
-            {generationStatusLabel(status)}
-          </span>
-          {is_archived && (
-            <span className="rounded-field px-2 py-0.5 text-[11px] font-medium bg-error/10 text-error">
-              Archivée
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                'rounded-field px-2 py-0.5 text-[11px] font-medium',
+                status === 'SUCCESS'
+                  ? 'bg-brand-soft text-brand-light'
+                  : 'bg-canvas text-ink-soft',
+              )}
+            >
+              {generationStatusLabel(status)}
             </span>
-          )}
+            <EyeIcon archived={is_archived} />
+          </div>
         </div>
         <p className="mt-2 text-xs text-ink-mute">
           {formatDateTime(created_at)}
@@ -149,11 +167,8 @@ function GenerationCard({
         type="button"
         onClick={onToggle}
         className={cn(
-          buttonStyles({ variant: 'ghost', size: 'sm' }),
-          'w-full text-left',
-          expanded
-            ? 'bg-brand-soft/5 text-brand-light'
-            : 'text-ink-soft hover:bg-canvas hover:text-ink',
+          buttonStyles({ variant: 'primary', size: 'sm' }),
+          'w-full text-left shadow-soft',
         )}
       >
         {expanded ? 'Masquer les versions' : 'Afficher les deux versions'}
@@ -177,10 +192,6 @@ function GenerationCard({
         )}
       >
         {archiving ? (is_archived ? 'Restauration…' : 'Archivage…') : is_archived ? 'Restaurer' : 'Archiver'}
-        <Archive
-          size={14}
-          className="shrink-0"
-        />
       </button>
 
       {expanded && (
@@ -221,6 +232,7 @@ export default function HistoryPage() {
   const allGenerations = pages.flatMap((page) => page.results)
 
   const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('all')
+  const [filterOpen, setFilterOpen] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [archivingId, setArchivingId] = useState<string | null>(null)
 
@@ -237,11 +249,13 @@ export default function HistoryPage() {
     return true
   })
 
+  const archivedCount = allGenerations.filter((g) => g.is_archived).length
+  const activeCount = allGenerations.filter((g) => !g.is_archived).length
+
   async function toggleArchive(id: string, isArchived: boolean) {
     setArchivingId(id)
     try {
       await archiveGeneration(id, isArchived)
-      // Met à jour localement la liste pour un retour immédiat.
       void history.refetch()
     } catch {
       // L’erreur est affichée par le bouton via l’état archiving qui retombe.
@@ -250,11 +264,8 @@ export default function HistoryPage() {
     }
   }
 
-  const archivedCount = allGenerations.filter((g) => g.is_archived).length
-  const activeCount = allGenerations.filter((g) => !g.is_archived).length
-
   return (
-    <div>
+    <div className="relative">
       <PageHeader
         title="Historique"
         description={
@@ -264,43 +275,53 @@ export default function HistoryPage() {
               }.`
             : "Tu n'as encore généré aucune version. Crée un post pour commencer."
         }
+        actions={
+          <button
+            type="button"
+            onClick={() => setFilterOpen(!filterOpen)}
+            aria-expanded={filterOpen}
+            aria-label="Filtrer les générations"
+            className={cn(
+              'rounded-field p-2 text-ink-soft hover:bg-canvas hover:text-ink',
+              filterOpen && 'bg-brand-soft text-brand-light',
+            )}
+          >
+            <FilterIcon />
+          </button>
+        }
       />
 
-      {/* Filtre d’archivage */}
-      <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-ink-soft">Filtrer :</span>
-          <div className="flex gap-1">
-            {FILTERS.map((f) => {
-              const isActive = archiveFilter === f.value
-              return (
-                <button
-                  key={f.value}
-                  type="button"
-                  onClick={() => setArchiveFilter(f.value)}
-                  className={cn(
-                    buttonStyles({ variant: 'soft', size: 'sm' }),
-                    isActive
-                      ? 'bg-brand-soft text-brand-light'
-                      : 'text-ink-soft hover:bg-canvas hover:text-ink',
-                  )}
-                >
-                  {f.label}
-                </button>
-              )
-            })}
-          </div>
+      {filterOpen && (
+        <div className="mt-1 w-48 bg-base-100 border border-line rounded-box shadow-lg z-50">
+          {FILTERS.map((f) => {
+            const isActive = archiveFilter === f.value
+            const count =
+              f.value === 'all'
+                ? totalCount
+                : f.value === 'archived'
+                  ? archivedCount
+                  : activeCount
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => {
+                  setArchiveFilter(f.value)
+                  setFilterOpen(false)
+                }}
+                className={cn(
+                  buttonStyles({ variant: 'ghost', size: 'sm' }),
+                  'w-full text-left px-4 py-2',
+                  isActive && 'bg-brand-soft text-brand-light',
+                )}
+              >
+                <span className="flex-1">{f.label}</span>
+                <span className="text-xs">{count}</span>
+              </button>
+            )
+          })}
         </div>
-
-        <div className="flex items-center gap-4 text-xs text-ink-soft">
-          <span className={cn('font-medium', archivedCount > 0 ? 'text-error' : 'text-ink-soft')}>
-            {archivedCount} archivée{archivedCount > 1 ? 's' : ''}
-          </span>
-          <span className={cn('font-medium', activeCount > 0 ? 'text-brand-light' : 'text-ink-soft')}>
-            {activeCount} active{activeCount > 1 ? 's' : ''}
-          </span>
-        </div>
-      </div>
+      )}
 
       {initialLoading && (
         <div role="status" className="space-y-6">

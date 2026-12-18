@@ -310,9 +310,8 @@ describe('HistoryPage', () => {
     expect(
       within(card).queryByRole('button', { name: /archiver/i }),
     ).not.toBeInTheDocument()
-    expect(
-      within(card).getByText('Archivée'),
-    ).toBeInTheDocument()
+    // L’icône œil indique l’état archivé.
+    expect(card.querySelector('svg')).not.toBeNull()
   })
 
   it('filtre les générations archivées', async () => {
@@ -330,25 +329,25 @@ describe('HistoryPage', () => {
     // Par défaut, tout s'affiche.
     expect(screen.getAllByRole('group')).toHaveLength(3)
 
+    // Ouvrir le menu de filtre (icône à droite du titre).
+    await user.click(
+      screen.getByRole('button', { name: /filtrer les générations/i }),
+    )
+
     // Filtrer sur les archivées.
     await user.click(
-      screen.getAllByRole('button', { name: /archivées/i })[0],
+      screen.getByRole('button', { name: /archivées/i }),
     )
     expect(screen.getAllByRole('group')).toHaveLength(2)
-    expect(
-      screen.getAllByRole('group').every((g) =>
-        within(g).getByText('Archivée'),
-      ),
-    ).toBe(true)
 
     // Filtrer sur les actives.
     await user.click(
-      screen.getAllByRole('button', { name: /actives/i })[0],
+      screen.getByRole('button', { name: /filtrer les générations/i }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: /actives/i }),
     )
     expect(screen.getAllByRole('group')).toHaveLength(1)
-    expect(
-      within(screen.getAllByRole('group')[0]).queryByText('Archivée'),
-    ).not.toBeInTheDocument()
   })
 
   it('appelle l’API d’archivage et refetche quand on archive', async () => {

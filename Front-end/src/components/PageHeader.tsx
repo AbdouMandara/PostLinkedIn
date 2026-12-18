@@ -16,8 +16,9 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <header className={cn('mb-8', className)}>
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+    <header className={cn('mb-9', className)}>
+      <p className="section-kicker mb-3">!Pozterrr workspace</p>
+      <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
         {title}
       </h1>
       {description && (

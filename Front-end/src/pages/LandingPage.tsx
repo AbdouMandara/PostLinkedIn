@@ -48,14 +48,13 @@ export default function LandingPage() {
   return (
     <>
       {/* Hero ---------------------------------------------------------------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-16">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <p className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-soft">
-              De l'idée à la publication
-            </p>
+          <div className="hero-surface rounded-[1.5rem] p-7 sm:p-10 lg:col-span-2 lg:grid lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12 lg:p-14">
+            <div className="relative z-[1]">
+            <p className="section-kicker">De l'idée à la publication</p>
 
-            <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.06] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="mt-5 max-w-2xl font-display text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-5xl lg:text-[4rem]">
               Transforme une idée en{' '}
               <span className="text-brand-light">posts prêts à publier</span>.
             </h1>
@@ -77,14 +76,14 @@ export default function LandingPage() {
                 Voir comment ça marche
               </a>
             </div>
-          </div>
+            </div>
 
           {/* Aperçu produit : décoratif, décrit en une phrase. */}
-          <Reveal delay={120}>
+          <Reveal delay={120} className="relative z-[1]">
             <Card
               role="img"
               aria-label="Aperçu : une idée transformée en deux versions prêtes à copier-coller, une pour LinkedIn et une pour X."
-              className="overflow-hidden p-0"
+              className="product-preview overflow-hidden rounded-[1.25rem] p-0"
             >
               <div className="border-b border-line bg-canvas px-5 py-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-ink-mute">
@@ -130,6 +129,7 @@ export default function LandingPage() {
               </div>
             </Card>
           </Reveal>
+          </div>
         </div>
       </section>
 
@@ -137,10 +137,11 @@ export default function LandingPage() {
       <section
         id="comment-ca-marche"
         aria-labelledby="titre-etapes"
-        className="scroll-mt-20 border-t border-line bg-surface"
+        className="scroll-mt-20 border-t border-line bg-surface/75"
       >
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <Reveal>
+            <p className="section-kicker">Le geste est simple</p>
             <h2
               id="titre-etapes"
               className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
@@ -156,7 +157,7 @@ export default function LandingPage() {
             {steps.map((step, index) => (
               <li key={step.title}>
                 <Reveal delay={index * 90}>
-                  <Card className="h-full p-5">
+                  <Card className="h-full rounded-[1rem] border-transparent bg-canvas/70 p-5 shadow-none transition duration-200 hover:-translate-y-1 hover:border-line hover:bg-surface hover:shadow-soft">
                     <span className="grid size-9 place-items-center rounded-field bg-brand-soft text-brand-light">
                       <step.icon size={18} />
                     </span>
@@ -183,6 +184,7 @@ export default function LandingPage() {
         className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
       >
         <Reveal>
+          <p className="section-kicker">Pensé pour ton rythme</p>
           <h2
             id="titre-benefices"
             className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
@@ -195,7 +197,7 @@ export default function LandingPage() {
           {benefits.map((benefit, index) => (
             <li key={benefit.title}>
               <Reveal delay={index * 90}>
-                <span className="grid size-9 place-items-center rounded-field bg-brand-soft text-brand-light">
+                <span className="grid size-9 place-items-center rounded-field bg-brand-soft text-brand-light shadow-[0_0_0_6px_rgb(238_231_242_/_0.55)]">
                   <Check size={18} />
                 </span>
                 <h3 className="mt-4 font-display text-base font-semibold text-ink">
@@ -216,7 +218,7 @@ export default function LandingPage() {
         className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6"
       >
         <Reveal>
-          <div className="rounded-box bg-primary px-6 py-10 text-center shadow-soft sm:px-12 sm:py-14">
+          <div className="rounded-[1.5rem] bg-primary px-6 py-10 text-center shadow-[0_22px_60px_rgb(51_19_68_/_0.22)] sm:px-12 sm:py-14">
             <h2
               id="titre-cta"
               className="font-display text-2xl font-semibold tracking-tight text-primary-content sm:text-3xl"

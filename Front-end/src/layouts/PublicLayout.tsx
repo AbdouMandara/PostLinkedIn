@@ -12,9 +12,9 @@ export function PublicLayout() {
   const showJoinCta = location.pathname !== '/join'
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-center gap-4 px-4 sm:px-6">
+    <div className="flex min-h-dvh flex-col">
+      <header className="site-header sticky top-0 z-10 backdrop-blur-xl">
+        <div className="site-header-inner mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to="/"
             className="rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
@@ -23,11 +23,12 @@ export function PublicLayout() {
             <Logo />
           </Link>
 
-          {showJoinCta && (
-            <Link to="/join" className={buttonStyles({ size: 'sm' })}>
-              Rejoins-nous
-            </Link>
-          )}
+          <nav aria-label="Navigation publique" className="flex items-center gap-2">
+            <a href="/#comment-ca-marche" className="hidden rounded-field px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-canvas hover:text-ink sm:inline-flex">
+              Comment ça marche
+            </a>
+            {showJoinCta && <Link to="/join" className={buttonStyles({ size: 'sm' })}>Rejoins-nous</Link>}
+          </nav>
         </div>
       </header>
 
@@ -35,7 +36,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-line bg-surface">
+      <footer className="site-footer border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>!Pozterrr — de l'idée à la publication.</p>
           <p>© !Pozterrr</p>

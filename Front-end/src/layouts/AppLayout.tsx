@@ -50,9 +50,9 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
+    <div className="flex min-h-dvh flex-col">
+      <header className="site-header sticky top-0 z-10 backdrop-blur-xl">
+        <div className="site-header-inner mx-auto flex w-full max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Link
             to="/app"
             className="shrink-0 rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
@@ -105,7 +105,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="app-content flex-1">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
           <Outlet />
         </div>

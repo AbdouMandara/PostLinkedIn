@@ -16,7 +16,7 @@ export default function JoinPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 py-14 sm:px-6 sm:py-20">
-      <div className="rounded-box border border-line bg-base-100 p-6 shadow-soft sm:p-8">
+      <div className="hero-surface rounded-[1.5rem] border-line p-6 shadow-soft sm:p-8">
         <div className="flex flex-col items-center text-center">
           <BrandMark className="size-11" />
           <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink">

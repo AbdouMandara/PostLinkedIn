@@ -8,7 +8,7 @@ export default function NotFoundPage() {
     <div className="mx-auto w-full max-w-xl px-4 py-20 text-center sm:px-6">
       <p
         aria-hidden="true"
-        className="font-display text-6xl font-semibold tracking-tight text-brand-soft"
+        className="font-display text-7xl font-semibold tracking-[-0.08em] text-brand-soft"
       >
         404
       </p>
@@ -18,10 +18,7 @@ export default function NotFoundPage() {
       <p className="mt-2 text-ink-soft">
         Cette page n'existe pas ou a été déplacée.
       </p>
-      <Link
-        to="/"
-        className={cn(buttonStyles({ variant: 'outline' }), 'mt-8')}
-      >
+      <Link to="/" className={cn(buttonStyles({ variant: 'primary' }), 'mt-8')}>
         Retour à l'accueil
       </Link>
     </div>

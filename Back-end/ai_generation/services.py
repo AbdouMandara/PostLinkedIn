@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com")
 NVIDIA_CHAT_URL = f"{NVIDIA_BASE_URL.rstrip('/')}/v1/chat/completions"
-NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "meta/llama-3.1-8b-instruct")
+NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 REQUEST_TIMEOUT = int(os.getenv("NVIDIA_REQUEST_TIMEOUT", "30"))
 
 
@@ -71,8 +71,10 @@ class AIGenerationService:
             raise AIGenerationError("Réponse de l'API NVIDIA illisible.") from exc
 
         try:
-            return data["choices"][0]["message"]["content"].strip()
-        except (KeyError, IndexError, TypeError) as exc:
+            message = data["choices"][0]["message"]
+            content = message.get("content") or message.get("reasoning_content")
+            return content.strip()
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
             logger.warning("Réponse NVIDIA inattendue : %s", data)
             raise AIGenerationError(
                 "La réponse de l'API NVIDIA ne contient pas de texte généré."
@@ -115,4 +117,4 @@ class AIGenerationService:
         )
 
 # Note: Le modèle spécifique utilisé est configurable via NVIDIA_MODEL
-# (défaut : meta/llama-3.1-8b-instruct sur NVIDIA NIM).
+# (défaut : nvidia/nemotron-3.5-lightning-30b-a3b sur NVIDIA NIM).

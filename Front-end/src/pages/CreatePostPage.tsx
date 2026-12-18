@@ -129,31 +129,32 @@ export default function CreatePostPage() {
 
   if (generated) {
     return (
-      <div>
+      <div className="flex flex-col items-center min-h-[calc(100vh-4rem)] px-4 py-8">
         <PageHeader
           title="Créer un post"
-          description="Deux versions à copier-coller : rien n'est publié à ta place."
+          description="Deux versions à copier-coller : rien n’est publié à ta place."
+          className="max-w-2xl text-center"
         />
 
-        <div className="max-w-4xl">
+        <div className="max-w-2xl w-full">
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="font-display text-lg font-semibold tracking-tight text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+            className="font-display text-lg font-semibold tracking-tight text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 text-center"
           >
             Tes deux versions sont prêtes
           </h2>
 
-          <Card className="mt-4 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-mute">
+          <Card className="mt-6 p-6 text-center">
+            <p className="text-xs font-medium uppercase tracking-wide text-ink-mute mb-2">
               Ton idée
             </p>
-            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink mx-auto">
               {generated.idea}
             </p>
           </Card>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div className="mt-6 grid gap-6 md:grid-cols-2 justify-items-center">
             <Version
               title="LinkedIn"
               mark={LinkedinMark}
@@ -172,7 +173,7 @@ export default function CreatePostPage() {
             />
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-col items-center gap-3">
             <button
               type="button"
               onClick={startOver}
@@ -193,16 +194,17 @@ export default function CreatePostPage() {
   }
 
   return (
-    <div>
+    <div className="flex flex-col items-center min-h-[calc(100vh-4rem)] px-4 py-8">
       <PageHeader
         title="Créer un post"
         description="Écris ton idée : !Pozterrr en sort deux versions à copier-coller."
+        className="max-w-2xl text-center"
       />
 
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        className="max-w-2xl"
+        className="max-w-2xl w-full mt-6"
       >
         <Field
           id="text"
@@ -223,23 +225,20 @@ export default function CreatePostPage() {
           />
         </Field>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button type="submit" loading={create.isPending}>
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <Button type="submit" loading={create.isPending} className="w-full md:w-auto">
             {create.isPending ? 'Génération…' : 'Générer les deux versions'}
           </Button>
-          <span className="text-xs leading-relaxed text-ink-mute">
-            Deux blocs à copier-coller, rien n’est publié à ta place.
-          </span>
-        </div>
 
-        {create.isError && (
-          <p
-            role="alert"
-            className="mt-4 rounded-field bg-error/10 px-3 py-2.5 text-sm text-error"
-          >
-            {getErrorMessage(create.error)}
-          </p>
-        )}
+          {create.isError && (
+            <p
+              role="alert"
+              className="rounded-field bg-error/10 px-3 py-2.5 text-center text-sm text-error"
+            >
+              {getErrorMessage(create.error)}
+            </p>
+          )}
+        </div>
       </form>
     </div>
   )

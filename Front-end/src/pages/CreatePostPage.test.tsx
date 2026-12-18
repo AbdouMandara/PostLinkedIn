@@ -75,7 +75,6 @@ describe('CreatePostPage', () => {
       screen.getByRole('button', { name: 'Générer les deux versions' }),
     ).toBeInTheDocument()
     expect(screen.getByText('0 / 5000 caractères')).toBeInTheDocument()
-    expect(screen.getByText(/rien n’est publié à ta place/i)).toBeInTheDocument()
   })
 
   it('refuse une idée vide sans appeler l’API', async () => {

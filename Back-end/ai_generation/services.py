@@ -156,7 +156,12 @@ class AIGenerationService:
     def _twitter_prompt(text: str) -> str:
         return (
             "Tu es un rédacteur expert X (Twitter). Réécris le texte ci-dessous en une "
-            "version courte, directe et percutante pour X. Ajoute 1-2 hashtags maximum. "
+            "version courte, directe et percutante, adaptée aux codes de X : "
+            "accroche forte dès la première ligne, ton conversationnel, "
+            "phrases courtes, 1 à 3 hashtags pertinents maximum, 1 ou 2 émojis "
+            "au plus, et un appel à l'action léger ou une question pour engager. "
+            "Respecte impérativement la limite de 280 caractères. "
+            "Mets les sauts de ligne pour aérer la lecture. "
             "Ne retourne QUE le texte final, sans introduction ni commentaire.\n\n"
             f"Texte : {text}"
         )

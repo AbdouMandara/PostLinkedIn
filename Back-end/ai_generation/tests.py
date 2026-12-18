@@ -17,17 +17,27 @@ class AIGenerationServiceTests(TestCase):
     """Le service réel doit renvoyer les deux versions (régression NameError)."""
 
     def test_generate_content_returns_both_versions(self):
-        # L'implémentation réelle commentait l'assignation de linkedin_version :
-        # le endpoint renvoyait alors un 500 « name 'linkedin_version' ... ».
+        # L'implémentation réelle appelle l'API NVIDIA ; on mocke l'appel
+        # HTTP pour éviter toute dépendance réseau en test.
         with patch.dict(os.environ, {"NVIDIA_API_KEY": "cle-de-test"}):
             service = AIGenerationService()
-            linkedin, twitter = service.generate_content(
-                post_id="post-1",
-                original_text="Mon idée de post pour LinkedIn et X",
-            )
+            with patch.object(
+                service,
+                "_call_nvidia",
+                side_effect=[
+                    "Version LinkedIn adaptée : Mon idée de post pour LinkedIn et X",
+                    "Version X adaptée : Mon idée de post pour LinkedIn et X",
+                ],
+            ):
+                linkedin, twitter = service.generate_content(
+                    post_id="post-1",
+                    original_text="Mon idée de post pour LinkedIn et X",
+                )
 
         self.assertTrue(linkedin)
         self.assertTrue(twitter)
+        # Les deux versions doivent être distinctes (adaptées à chaque réseau).
+        self.assertNotEqual(linkedin, twitter)
         self.assertIn("Mon idée de post", linkedin)
         self.assertIn("Mon idée de post", twitter)
 

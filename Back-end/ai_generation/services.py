@@ -1,36 +1,118 @@
-import os
 import logging
+import os
+
+import requests
 from ai_generation.models import AIGeneration
 from django.core.exceptions import ObjectDoesNotExist
 
 logger = logging.getLogger(__name__)
 
+NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com")
+NVIDIA_CHAT_URL = f"{NVIDIA_BASE_URL.rstrip('/')}/v1/chat/completions"
+NVIDIA_MODEL = os.getenv("NVIDIA_MODEL", "meta/llama-3.1-8b-instruct")
+REQUEST_TIMEOUT = int(os.getenv("NVIDIA_REQUEST_TIMEOUT", "30"))
+
+
+class AIGenerationError(Exception):
+    """Erreur lors de l'appel à l'API NVIDIA (clé invalide, quota, réseau…)."""
+
+
 class AIGenerationService:
-    """Service pour interagir avec l'API NVIDIA et générer du contenu."""
+    """Service pour générer du contenu via l'API NVIDIA (Nemotron / LLM)."""
 
     def __init__(self):
-        self.api_key = os.getenv("NVIDIA_API_KEY")
+        self.api_key = os.getenv("NVIDIA_API_KEY", "").strip()
         if not self.api_key:
             logger.error("NVIDIA_API_KEY non défini dans l'environnement.")
             raise ValueError("Clé API NVIDIA manquante.")
 
+    def _call_nvidia(self, prompt: str) -> str:
+        """Appelle l'API NVIDIA NIM (chat/completions) et retourne le texte généré."""
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        payload = {
+            "model": NVIDIA_MODEL,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.7,
+            "max_tokens": 1000,
+            "stream": False,
+        }
+
+        try:
+            response = requests.post(
+                NVIDIA_CHAT_URL,
+                headers=headers,
+                json=payload,
+                timeout=REQUEST_TIMEOUT,
+            )
+        except requests.RequestException as exc:
+            logger.warning("API NVIDIA injoignable : %s", exc)
+            raise AIGenerationError(
+                "L'API NVIDIA est momentanément injoignable."
+            ) from exc
+
+        if not response.ok:
+            logger.warning(
+                "API NVIDIA erreur HTTP %s : %s",
+                response.status_code,
+                response.text[:200],
+            )
+            raise AIGenerationError(
+                f"L'API NVIDIA a répondu une erreur (HTTP {response.status_code})."
+            )
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            logger.warning("Réponse NVIDIA illisible : %s", exc)
+            raise AIGenerationError("Réponse de l'API NVIDIA illisible.") from exc
+
+        try:
+            return data["choices"][0]["message"]["content"].strip()
+        except (KeyError, IndexError, TypeError) as exc:
+            logger.warning("Réponse NVIDIA inattendue : %s", data)
+            raise AIGenerationError(
+                "La réponse de l'API NVIDIA ne contient pas de texte généré."
+            ) from exc
+
     def generate_content(self, post_id: str, original_text: str) -> tuple[str, str]:
         """
-        Appelle l'API NVIDIA pour générer deux versions de contenu (LinkedIn et X/Twitter).
-        NOTE: Ceci est une simulation. L'implémentation réelle nécessiterait la librairie client NVIDIA.
+        Génère deux versions de contenu adaptées à chaque réseau social
+        via l'API NVIDIA (appel réel, pas de simulation).
         """
-        logger.info(f"Lancement de la génération IA pour Post ID {post_id}...")
+        logger.info(f"Lancement de la génération IA NVIDIA pour Post ID {post_id}...")
 
-        # --- SIMULATION d'appel API réel ---
-        # Ici, on utiliserait self.api_key pour l'appel API.
-        linkedin_version = f"Version LinkedIn générée pour : {original_text[:50]}..."
-        twitter_version = f"Version X/Twitter générée pour : {original_text[:50]}..."
-        
-        # Logique réelle: appeler le client NVIDIA
-        # response = nvidia_client.generate(prompt=original_text, model="nemotron-3.5-rerank-1b", ...)
+        linkedin_version = self._call_nvidia(
+            self._linkedin_prompt(original_text)
+        )
+        twitter_version = self._call_nvidia(
+            self._twitter_prompt(original_text)
+        )
 
-        logger.info("Génération IA simulée terminée.")
+        logger.info("Génération IA NVIDIA terminée.")
         return linkedin_version, twitter_version
 
-# Note: Le modèle spécifique utilisé est 'nemotron-3.5-rerank-1b'
-# Ce modèle doit être configuré dans le code du service, pas seulement dans le .env.
+    @staticmethod
+    def _linkedin_prompt(text: str) -> str:
+        return (
+            "Tu es un rédacteur expert LinkedIn. Réécris le texte ci-dessous en une "
+            "version professionnelle, structurée et engageante pour LinkedIn. "
+            "Ajoute un émoji pertinent en début, un appel à l'action, et 2-3 hashtags. "
+            "Ne retourne QUE le texte final, sans introduction ni commentaire.\n\n"
+            f"Texte : {text}"
+        )
+
+    @staticmethod
+    def _twitter_prompt(text: str) -> str:
+        return (
+            "Tu es un rédacteur expert X (Twitter). Réécris le texte ci-dessous en une "
+            "version courte, directe et percutante pour X. Ajoute 1-2 hashtags maximum. "
+            "Ne retourne QUE le texte final, sans introduction ni commentaire.\n\n"
+            f"Texte : {text}"
+        )
+
+# Note: Le modèle spécifique utilisé est configurable via NVIDIA_MODEL
+# (défaut : meta/llama-3.1-8b-instruct sur NVIDIA NIM).

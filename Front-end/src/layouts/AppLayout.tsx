@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Clock, Home, Logout, Sparkles } from '@getpapillon/papicons'
 import { buttonStyles } from '../components/ui/buttonStyles'
 import { Logo } from '../components/ui/Logo'
-import { useLogout } from '../hooks/useSession'
+import { useLogout, useSession } from '../hooks/useSession'
 import { cn } from '../lib/cn'
 
 interface Tab {
@@ -37,8 +37,11 @@ function tabClassName(isActive: boolean) {
  * Le contenu de chaque onglet est rendu par `<Outlet />`.
  */
 export function AppLayout() {
+  const session = useSession()
   const logout = useLogout()
   const navigate = useNavigate()
+
+  const profileUrl = session.data?.photo_url || null
 
   function handleLogout() {
     logout.mutate(undefined, {
@@ -55,8 +58,18 @@ export function AppLayout() {
             className="shrink-0 rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
             aria-label="!Pozterrr — tableau de bord"
           >
-            <Logo className="hidden sm:inline-flex" />
-            <Logo withText={false} className="sm:hidden" />
+            {profileUrl ? (
+              <img
+                src={profileUrl}
+                alt="Photo de profil"
+                className="size-8 shrink-0 rounded-full border border-line object-cover"
+              />
+            ) : (
+              <>
+                <Logo className="hidden sm:inline-flex" />
+                <Logo withText={false} className="sm:hidden" />
+              </>
+            )}
           </Link>
 
           <nav

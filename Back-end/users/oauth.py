@@ -111,4 +111,5 @@ def extract_identity(payload: dict) -> dict:
         "email": email,
         "first_name": (claims.get("given_name") or "").strip(),
         "last_name": (claims.get("family_name") or "").strip(),
+        "photo_url": (claims.get("picture") or "").strip(),
     }

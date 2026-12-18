@@ -15,6 +15,7 @@ export const userSchema = z.object({
   connected_with_google: z.boolean(),
   connected_with_x: z.boolean(),
   connected_with_linkedin: z.boolean(),
+  photo_url: z.string().url().or(z.literal("")).optional(),
   date_joined: z.string(),
 })
 

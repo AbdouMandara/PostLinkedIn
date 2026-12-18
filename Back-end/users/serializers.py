@@ -19,6 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
             "connected_with_google",
             "connected_with_x",
             "connected_with_linkedin",
+            "photo_url",
             "date_joined",
         ]
         read_only_fields = fields

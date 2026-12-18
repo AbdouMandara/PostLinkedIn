@@ -14,6 +14,7 @@ class User(AbstractUser):
     connected_with_google = models.BooleanField(default=False)
     connected_with_x = models.BooleanField(default=False)
     connected_with_linkedin = models.BooleanField(default=False)
+    photo_url = models.URLField(blank=True, default="")
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]

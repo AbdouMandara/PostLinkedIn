@@ -113,6 +113,7 @@ def _upsert_google_user(identity: dict) -> User:
             username=identity["email"],
             first_name=identity["first_name"],
             last_name=identity["last_name"],
+            photo_url=identity.get("photo_url", ""),
             connected_with_google=True,
         )
 
@@ -124,6 +125,8 @@ def _upsert_google_user(identity: dict) -> User:
         updates["first_name"] = identity["first_name"]
     if not user.last_name and identity["last_name"]:
         updates["last_name"] = identity["last_name"]
+    if not user.photo_url and identity.get("photo_url"):
+        updates["photo_url"] = identity["photo_url"]
 
     for field, value in updates.items():
         setattr(user, field, value)
